@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/bookride.dart';
 import 'package:metersay_app/services/location_service.dart';
 
@@ -220,7 +221,7 @@ class _DestinationMapScreenState
 
                         Center(
                           child: Text(
-                            "Dashboard",
+                            context.tr("Dashboard"),
 
                             textAlign: TextAlign.center,
 
@@ -389,7 +390,7 @@ class _DestinationMapScreenState
                                   // ==================================================
 
                                   Text(
-                                    "Set your Destination.",
+                                    context.tr("Set your Destination."),
 
                                     textAlign: TextAlign.center,
 
@@ -409,7 +410,7 @@ class _DestinationMapScreenState
                                   const SizedBox(height: 2),
 
                                   Text(
-                                    "Drag map to set pin.",
+                                    context.tr("Drag map to set pin."),
 
                                     textAlign: TextAlign.center,
 
@@ -476,8 +477,10 @@ class _DestinationMapScreenState
 
                                           child: Text(
                                             destinationAddress.isEmpty
-                                                ? "Destination address"
-                                                : destinationAddress,
+                                                ? context.tr("Destination address")
+                                                : (destinationAddress == "Locating drop position..."
+                                                    ? context.tr(destinationAddress)
+                                                    : destinationAddress),
 
                                             textAlign: TextAlign.center,
 
@@ -571,7 +574,7 @@ class _DestinationMapScreenState
                                       ),
 
                                       child: Text(
-                                        "Confirm Destination.",
+                                        context.tr("Confirm Destination."),
 
                                         textAlign: TextAlign.center,
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 
 import 'package:metersay_app/rides/pickupmaplocation.dart';
 import 'package:metersay_app/rides/destinationmaplocation.dart';
@@ -204,7 +205,7 @@ class _LastMileScreenState extends State<LastMileScreen> {
                             // HEADER TITLE
 
                             Text(
-                              'Last Mile',
+                              context.tr('Last Mile'),
 
                               style: TextStyle(
                                 fontFamily: 'Geologica',
@@ -372,7 +373,7 @@ class _LastMileScreenState extends State<LastMileScreen> {
                                                         children: [
 
                                                           Text(
-                                                            'Auto Ride at\nHalf Price',
+                                                            context.tr('Auto Ride at\nHalf Price'),
 
                                                             maxLines: 2,
 
@@ -394,7 +395,7 @@ class _LastMileScreenState extends State<LastMileScreen> {
                                                           ),
 
                                                           Text(
-                                                            'Pay less, every ride',
+                                                            context.tr('Pay less, every ride'),
 
                                                             maxLines: 2,
 
@@ -507,7 +508,7 @@ class _LastMileScreenState extends State<LastMileScreen> {
                                                     alignment: Alignment.centerLeft,
 
                                                     child: Text(
-                                                      'Search pickup and drop point',
+                                                      context.tr('Search pickup and drop point'),
 
                                                       style: TextStyle(
                                                         fontFamily: 'Geologica',
@@ -586,7 +587,7 @@ class _LastMileScreenState extends State<LastMileScreen> {
                                                                 Expanded(
                                                                   child: Text(
                                                                     pickupController.text.isEmpty
-                                                                        ? 'Pickup location'
+                                                                        ? context.tr('Pickup location')
                                                                         : pickupController.text,
 
                                                                     maxLines: 1,
@@ -683,7 +684,7 @@ class _LastMileScreenState extends State<LastMileScreen> {
                                                                 Expanded(
                                                                   child: Text(
                                                                     dropController.text.isEmpty
-                                                                        ? 'Drop location'
+                                                                        ? context.tr('Drop location')
                                                                         : dropController.text,
 
                                                                     maxLines: 1,
@@ -755,9 +756,9 @@ class _LastMileScreenState extends State<LastMileScreen> {
                                                   if (isPickupActive == null) {
 
                                                     ScaffoldMessenger.of(context).showSnackBar(
-                                                      const SnackBar(
+                                                      SnackBar(
                                                         content: Text(
-                                                          'Please select Pickup or Drop location first',
+                                                          context.tr('Please select Pickup or Drop location first'),
                                                         ),
                                                       ),
                                                     );
@@ -770,22 +771,37 @@ class _LastMileScreenState extends State<LastMileScreen> {
                                                   // ==========================================
 
                                                   if (isPickupActive == true) {
-
-                                                    debugPrint(
-                                                      'Opening Pickup Map Screen',
-                                                    );
-
-                                                    // PickupMapScreen navigation
-                                                    // will be connected here.
-
+                                                    Navigator.push(
+                                                      context,
+                                                      MaterialPageRoute(
+                                                        builder: (context) => PickupMapScreen(
+                                                          initialAddress: pickupController.text,
+                                                        ),
+                                                      ),
+                                                    ).then((result) {
+                                                      if (result is Map && result['address'] != null) {
+                                                        setState(() {
+                                                          pickupController.text = result['address'];
+                                                          isPickupActive = false;
+                                                        });
+                                                      }
+                                                    });
                                                   } else {
-
-                                                    debugPrint(
-                                                      'Opening Destination Map Screen',
-                                                    );
-
-                                                    // DestinationMapScreen navigation
-                                                    // will be connected here.
+                                                    Navigator.push(
+                                                      context,
+                                                      MaterialPageRoute(
+                                                        builder: (context) => DestinationMapScreen(
+                                                          pickupAddress: pickupController.text,
+                                                          initialDropAddress: dropController.text,
+                                                        ),
+                                                      ),
+                                                    ).then((result) {
+                                                      if (result is Map && result['address'] != null) {
+                                                        setState(() {
+                                                          dropController.text = result['address'];
+                                                        });
+                                                      }
+                                                    });
                                                   }
                                                 },
 
@@ -806,7 +822,7 @@ class _LastMileScreenState extends State<LastMileScreen> {
                                                   fit: BoxFit.scaleDown,
 
                                                   child: Text(
-                                                    'Select on map',
+                                                    context.tr('Select on map'),
 
                                                     style: TextStyle(
                                                       fontFamily: 'Inria Serif',
@@ -930,7 +946,7 @@ class _LastMileScreenState extends State<LastMileScreen> {
                                                                   const SizedBox(height: 3),
 
                                                                   Text(
-                                                                    item['type']!,
+                                                                    context.tr(item['type']!),
                                                                     style: TextStyle(
                                                                       fontSize: 11,
                                                                       color: isPickup

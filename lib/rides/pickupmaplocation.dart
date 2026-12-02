@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/pickupdroplocation.dart';
 import 'package:metersay_app/services/location_service.dart';
 
@@ -202,7 +203,7 @@ class _PickupMapScreenState extends State<PickupMapScreen> {
 
                         Center(
                           child: Text(
-                            "Dashboard",
+                            context.tr("Dashboard"),
 
                             textAlign: TextAlign.center,
 
@@ -373,7 +374,7 @@ class _PickupMapScreenState extends State<PickupMapScreen> {
                                   // ==================================================
 
                                   Text(
-                                    "Set your Pickup.",
+                                    context.tr("Set your Pickup."),
 
                                     textAlign: TextAlign.center,
 
@@ -393,7 +394,7 @@ class _PickupMapScreenState extends State<PickupMapScreen> {
                                   const SizedBox(height: 2),
 
                                   Text(
-                                    "Drag map to set pin.",
+                                    context.tr("Drag map to set pin."),
 
                                     textAlign: TextAlign.center,
 
@@ -460,8 +461,10 @@ class _PickupMapScreenState extends State<PickupMapScreen> {
 
                                           child: Text(
                                             pickupAddress.isEmpty
-                                                ? "Pickup address"
-                                                : pickupAddress,
+                                                ? context.tr("Pickup address")
+                                                : (pickupAddress == "Locating pickup point..."
+                                                    ? context.tr(pickupAddress)
+                                                    : pickupAddress),
 
                                             textAlign: TextAlign.center,
 
@@ -545,7 +548,7 @@ class _PickupMapScreenState extends State<PickupMapScreen> {
                                       ),
 
                                       child: Text(
-                                        "Confirm Pickup.",
+                                        context.tr("Confirm Pickup."),
 
                                         textAlign: TextAlign.center,
 

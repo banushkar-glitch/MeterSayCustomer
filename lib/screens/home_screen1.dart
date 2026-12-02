@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
+import 'package:metersay_app/services/location_service.dart';
 
 class HomeScreen1 extends StatelessWidget {
   const HomeScreen1({super.key});
@@ -35,20 +38,17 @@ class HomeScreen1 extends StatelessWidget {
         children: [
 
           // MAP BACKGROUND
-          Container(
+          SizedBox(
             width: double.infinity,
             height: double.infinity,
-            color: Colors.grey.shade300,
-
-            // Replace with GoogleMap widget
-            child: const Center(
-              child: Text(
-                "Google Map Here",
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+            child: GoogleMap(
+              initialCameraPosition: const CameraPosition(
+                target: LocationService.defaultLocation,
+                zoom: 15.0,
               ),
+              myLocationEnabled: true,
+              myLocationButtonEnabled: false,
+              zoomControlsEnabled: false,
             ),
           ),
 
@@ -84,9 +84,9 @@ class HomeScreen1 extends StatelessWidget {
 
                     const SizedBox(height: 20),
 
-                    const Text(
-                      "Where to?",
-                      style: TextStyle(
+                    Text(
+                      context.tr("Where to?"),
+                      style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
@@ -96,7 +96,7 @@ class HomeScreen1 extends StatelessWidget {
 
                     TextField(
                       decoration: InputDecoration(
-                        hintText: "Pickup Location",
+                        hintText: context.tr("Pickup Location"),
                         prefixIcon: const Icon(Icons.my_location),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -108,7 +108,7 @@ class HomeScreen1 extends StatelessWidget {
 
                     TextField(
                       decoration: InputDecoration(
-                        hintText: "Drop Location",
+                        hintText: context.tr("Drop Location"),
                         prefixIcon: const Icon(Icons.location_on),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -130,9 +130,9 @@ class HomeScreen1 extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          "Find Rickshaw",
-                          style: TextStyle(
+                        child: Text(
+                          context.tr("Find Rickshaw"),
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
@@ -142,9 +142,9 @@ class HomeScreen1 extends StatelessWidget {
 
                     const SizedBox(height: 20),
 
-                    const Text(
-                      "Recent Places",
-                      style: TextStyle(
+                    Text(
+                      context.tr("Recent Places"),
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -174,22 +174,22 @@ class HomeScreen1 extends StatelessWidget {
 
                           _serviceItem(
                             Icons.electric_rickshaw,
-                            "Rickshaw",
+                            context.tr("Rickshaw"),
                           ),
 
                           _serviceItem(
                             Icons.delivery_dining,
-                            "Last Mile",
+                            context.tr("Last Mile"),
                           ),
 
                           _serviceItem(
                             Icons.airport_shuttle,
-                            "Shuttle",
+                            context.tr("Shuttle"),
                           ),
 
                           _serviceItem(
                             Icons.route,
-                            "LM Shuttle",
+                            context.tr("LM Shuttle"),
                           ),
                         ],
                       ),
@@ -205,14 +205,14 @@ class HomeScreen1 extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: Colors.amber),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.local_taxi, size: 32),
-                          SizedBox(width: 12),
+                          const Icon(Icons.local_taxi, size: 32),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              "MeterSay - Book rides quickly and travel safely",
-                              style: TextStyle(
+                              context.tr("MeterSay - Book rides quickly and travel safely"),
+                              style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -232,22 +232,22 @@ class HomeScreen1 extends StatelessWidget {
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: 0,
         type: BottomNavigationBarType.fixed,
-        items: const [
+        items: [
           BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: "Home",
+            icon: const Icon(Icons.home),
+            label: context.tr("Home"),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.access_time),
-            label: "Activity",
+            icon: const Icon(Icons.access_time),
+            label: context.tr("Activity"),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.account_balance_wallet),
-            label: "Wallet",
+            icon: const Icon(Icons.account_balance_wallet),
+            label: context.tr("Wallet"),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: "Profile",
+            icon: const Icon(Icons.person),
+            label: context.tr("Profile"),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/locatingdriver.dart';
 import 'package:metersay_app/sliders/customermenu.dart';
 import 'package:metersay_app/sliders/rejectslider.dart';
@@ -265,7 +266,7 @@ class _BookRideScreenState extends State<BookRideScreen> {
 
                     Center(
                       child: Text(
-                        "Dashboard",
+                        context.tr("Dashboard"),
 
                         textAlign: TextAlign.center,
 
@@ -556,7 +557,9 @@ class _BookRideScreenState extends State<BookRideScreen> {
                                                 ),
 
                                                 child: Text(
-                                                  pickupAddress,
+                                                  pickupAddress == "Current location"
+                                                      ? context.tr(pickupAddress)
+                                                      : pickupAddress,
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
 
@@ -634,7 +637,9 @@ class _BookRideScreenState extends State<BookRideScreen> {
                                                 ),
 
                                                 child: Text(
-                                                  destinationAddress,
+                                                  destinationAddress == "Drop off Location"
+                                                      ? context.tr(destinationAddress)
+                                                      : destinationAddress,
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
 
@@ -693,8 +698,8 @@ class _BookRideScreenState extends State<BookRideScreen> {
                                             : () async {
                                           if (!isValidTrip) {
                                             ScaffoldMessenger.of(context).showSnackBar(
-                                              const SnackBar(
-                                                content: Text("Please select valid pickup and destination locations."),
+                                              SnackBar(
+                                                content: Text(context.tr("Please select valid pickup and destination locations.")),
                                                 backgroundColor: Colors.red,
                                               ),
                                             );
@@ -706,8 +711,8 @@ class _BookRideScreenState extends State<BookRideScreen> {
                                               isConfirmed = true;
                                             });
                                             ScaffoldMessenger.of(context).showSnackBar(
-                                              const SnackBar(
-                                                content: Text("Pickup and drop verified! Tap 'Book Ride' to proceed."),
+                                              SnackBar(
+                                                content: Text(context.tr("Pickup and drop verified! Tap 'Book Ride' to proceed.")),
                                                 backgroundColor: Colors.green,
                                               ),
                                             );
@@ -737,24 +742,29 @@ class _BookRideScreenState extends State<BookRideScreen> {
                                             if (result['success'] == true) {
                                               final nearbyDrivers = result['nearbyDriversCount'] ?? 0;
                                               if (nearbyDrivers == 0) {
-                                                ScaffoldMessenger.of(context).showSnackBar(
-                                                  const SnackBar(
-                                                    content: Text("No nearby auto drivers available. Please try again later."),
+                                                ScaffoldMessenger.of(this.context).showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(this.context.tr("No nearby auto drivers available. Please try again later.")),
                                                     backgroundColor: Colors.orange,
-                                                    duration: Duration(seconds: 4),
+                                                    duration: const Duration(seconds: 4),
                                                   ),
                                                 );
                                               } else {
-                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                ScaffoldMessenger.of(this.context).showSnackBar(
                                                   SnackBar(
-                                                    content: Text("Ride booked! Found $nearbyDrivers nearby auto driver(s)."),
+                                                    content: Text(
+                                                      this.context.tr(
+                                                        "Ride booked! Found {count} nearby auto driver(s).",
+                                                        params: {'count': '$nearbyDrivers'},
+                                                      ),
+                                                    ),
                                                     backgroundColor: Colors.green,
                                                   ),
                                                 );
                                               }
 
                                               Navigator.push(
-                                                context,
+                                                this.context,
                                                 MaterialPageRoute(
                                                   builder: (context) => LocatingDriverScreen(
                                                     rideId: result['rideId'] is int
@@ -772,9 +782,9 @@ class _BookRideScreenState extends State<BookRideScreen> {
                                                 ),
                                               );
                                             } else {
-                                              ScaffoldMessenger.of(context).showSnackBar(
+                                              ScaffoldMessenger.of(this.context).showSnackBar(
                                                 SnackBar(
-                                                  content: Text(result['message'] ?? "Failed to book ride"),
+                                                  content: Text(result['message'] ?? this.context.tr("Failed to book ride")),
                                                   backgroundColor: Colors.red,
                                                 ),
                                               );
@@ -784,9 +794,9 @@ class _BookRideScreenState extends State<BookRideScreen> {
                                               setState(() {
                                                 _isBooking = false;
                                               });
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                const SnackBar(
-                                                  content: Text("An error occurred while booking ride."),
+                                              ScaffoldMessenger.of(this.context).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(this.context.tr("An error occurred while booking ride.")),
                                                   backgroundColor: Colors.red,
                                                 ),
                                               );
@@ -815,7 +825,7 @@ class _BookRideScreenState extends State<BookRideScreen> {
                                                 ),
                                               )
                                             : Text(
-                                                isConfirmed ? "Book Ride" : "Confirm",
+                                                context.tr(isConfirmed ? "Book Ride" : "Confirm"),
 
                                                 style: TextStyle(
                                                   fontFamily: "InriaSerif",
@@ -957,11 +967,9 @@ class _BookRideScreenState extends State<BookRideScreen> {
                                 ),
 
                                 child: Text(
-                                  "Canceling rides more than 2 times "
-                                      "in a single day may temporarily block "
-                                      "your account for 24 hours. Please accept "
-                                      "rides responsibly to maintain smooth "
-                                      "service for customers.",
+                                  context.tr(
+                                    "Canceling rides more than 2 times in a single day may temporarily block your account for 24 hours. Please accept rides responsibly to maintain smooth service for customers.",
+                                  ),
 
                                   maxLines: isDesktop ? 3 : 4,
 
@@ -1016,7 +1024,7 @@ class _BookRideScreenState extends State<BookRideScreen> {
                                 ),
 
                                 child: Text(
-                                  "Cancel Ride",
+                                  context.tr("Cancel Ride"),
 
                                   style: TextStyle(
                                     fontFamily: "Roboto",

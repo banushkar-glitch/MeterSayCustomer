@@ -49,10 +49,11 @@ class RideService {
       } catch (_) {}
 
       if (response.statusCode == 201 || response.statusCode == 200) {
+        final resolvedRideId = data['rideId'] ?? data['id'] ?? data['bookingId'];
         return {
           'success': true,
           'data': data,
-          'rideId': data['rideId'],
+          'rideId': resolvedRideId,
           'status': data['status'],
           'searchRadiusMeters': (data['searchRadiusMeters'] as num?)?.toDouble() ?? 500.0,
           'nearbyDriversCount': data['nearbyDriversCount'] ?? 0,
@@ -234,7 +235,7 @@ class RideService {
   }
 
   /// Submit customer rating and review for completed ride
-  Future<Map<String, dynamic>> submitRating(int rideId, int rating, String? review) async {
+  Future<Map<String, dynamic>> submitRating(int rideId, int rating, String? review, {int? driverId}) async {
     try {
       final token = await _authService.getToken();
       if (token == null) {
@@ -252,6 +253,8 @@ class RideService {
         body: jsonEncode({
           'rating': rating,
           if (review != null && review.trim().isNotEmpty) 'review': review.trim(),
+          if (driverId != null) 'driverId': driverId,
+          'rideId': rideId,
         }),
       );
 
@@ -267,6 +270,66 @@ class RideService {
       return {'success': false, 'message': err['message'] ?? 'Failed to submit rating'};
     } catch (e) {
       debugPrint('RideService submitRating error: $e');
+      return {'success': false, 'message': 'Network error'};
+    }
+  }
+
+  /// Fetch all rides for the logged-in customer
+  Future<Map<String, dynamic>> getMyRides() async {
+    try {
+      final token = await _authService.getToken();
+      if (token == null) {
+        return {'success': false, 'message': 'Not logged in'};
+      }
+
+      final url = Uri.parse('${ApiConfig.baseUrl}/rides/my-rides');
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> list = jsonDecode(response.body);
+        return {'success': true, 'data': list};
+      }
+
+      return {'success': false, 'message': 'Failed to load trips'};
+    } catch (e) {
+      debugPrint('RideService getMyRides error: $e');
+      return {'success': false, 'message': 'Network error'};
+    }
+  }
+
+  /// Fetch ride statistics for the customer dashboard
+  Future<Map<String, dynamic>> getCustomerStats() async {
+    try {
+      final token = await _authService.getToken();
+      if (token == null) {
+        return {'success': false, 'message': 'Not logged in'};
+      }
+
+      final url = Uri.parse('${ApiConfig.baseUrl}/customer/stats');
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'data': data};
+      }
+
+      return {'success': false, 'message': 'Failed to load stats'};
+    } catch (e) {
+      debugPrint('RideService getCustomerStats error: $e');
       return {'success': false, 'message': 'Network error'};
     }
   }

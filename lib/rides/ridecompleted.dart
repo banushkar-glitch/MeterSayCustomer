@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
 import 'package:metersay_app/rides/ridereview.dart';
 import 'package:metersay_app/services/location_service.dart';
@@ -9,6 +10,7 @@ import 'package:metersay_app/services/ride_service.dart';
 
 class RideCompletedScreen extends StatefulWidget {
   final int? rideId;
+  final int? driverId;
   final String? driverName;
   final String? autoNumber;
   final String? pickupAddress;
@@ -21,6 +23,7 @@ class RideCompletedScreen extends StatefulWidget {
   const RideCompletedScreen({
     super.key,
     this.rideId,
+    this.driverId,
     this.driverName,
     this.autoNumber,
     this.pickupAddress,
@@ -61,6 +64,7 @@ class _RideCompletedScreenState
   @override
   void initState() {
     super.initState();
+    debugPrint('[RideCompleted] Opened with rideId: ${widget.rideId}, driverId: ${widget.driverId}');
     _loadMarkerIcons();
     _fetchRoute();
   }
@@ -225,7 +229,7 @@ class _RideCompletedScreenState
                         Positioned.fill(
                           child: Center(
                             child: Text(
-                              'Ride Completed',
+                              context.tr('Ride Completed'),
 
                               textAlign: TextAlign.center,
 
@@ -322,7 +326,7 @@ class _RideCompletedScreenState
                                   );
                                 },
                                 child: Text(
-                                  'Skip',
+                                  context.tr('Skip'),
                                   style: TextStyle(
                                     fontFamily: 'Geologica',
                                     fontSize: isDesktop
@@ -369,7 +373,7 @@ class _RideCompletedScreenState
 
 
                           Text(
-                            'Ride Completed!',
+                            context.tr('Ride Completed!'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Inter',
@@ -390,7 +394,7 @@ class _RideCompletedScreenState
                           const SizedBox(height: 7),
 
                           Text(
-                            'How was your experience?',
+                            context.tr('How was your experience?'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Inter',
@@ -439,9 +443,9 @@ class _RideCompletedScreenState
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
-                                        'Pay by Physical Auto Meter',
-                                        style: TextStyle(
+                                      Text(
+                                        context.tr('Pay by Physical Auto Meter'),
+                                        style: const TextStyle(
                                           fontFamily: 'Geologica',
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700,
@@ -450,8 +454,8 @@ class _RideCompletedScreenState
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        'Please pay the fare shown on the auto meter directly to the driver in cash or via UPI.',
-                                        style: TextStyle(
+                                        context.tr('Please pay the fare shown on the auto meter directly to the driver in cash or via UPI.'),
+                                        style: const TextStyle(
                                           fontFamily: 'Inter',
                                           fontSize: 12,
                                           height: 1.3,
@@ -549,7 +553,7 @@ class _RideCompletedScreenState
 // =================================================
 
                           Text(
-                            'Rate your Experience',
+                            context.tr('Rate your Experience'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Geologica',
@@ -566,7 +570,7 @@ class _RideCompletedScreenState
                           const SizedBox(height: 10),
 
                           Text(
-                            'Your feedback helps us improve',
+                            context.tr('Your feedback helps us improve'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Geologica',
@@ -644,7 +648,7 @@ class _RideCompletedScreenState
                             },
 
                             child: Text(
-                              'Write a review (optional)',
+                              context.tr('Write a review (optional)'),
                               textAlign: TextAlign.center,
 
                               style: TextStyle(
@@ -712,7 +716,7 @@ class _RideCompletedScreenState
                                 ),
 
                                 decoration: InputDecoration(
-                                  hintText: 'Write your review...',
+                                  hintText: context.tr('Write your review...'),
                                   hintStyle: TextStyle(
                                     fontFamily: 'Geologica',
 
@@ -763,10 +767,12 @@ class _RideCompletedScreenState
 
                                       if (widget.rideId != null) {
                                         setState(() => _isSubmittingReview = true);
+                                        debugPrint('[RideCompleted] Submitting review for booking ID: ${widget.rideId}, driver ID: ${widget.driverId}, rating: $ratingToSend');
                                         final result = await _rideService.submitRating(
                                           widget.rideId!,
                                           ratingToSend,
                                           reviewToSend,
+                                          driverId: widget.driverId,
                                         );
 
                                         if (!mounted) return;
@@ -774,13 +780,14 @@ class _RideCompletedScreenState
                                           _isSubmittingReview = false;
                                           if (result['success'] == true) {
                                             _hasSubmittedReview = true;
+                                            debugPrint('[RideCompleted] Review submission successful!');
                                           }
                                         });
 
                                         if (result['success'] == false) {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
-                                              content: Text(result['message'] ?? 'Unable to submit review'),
+                                              content: Text(result['message'] ?? context.tr('Unable to submit review')),
                                               backgroundColor: Colors.red,
                                             ),
                                           );
@@ -793,15 +800,15 @@ class _RideCompletedScreenState
                                       Navigator.pushAndRemoveUntil(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (context) => const MappingScreen(),
+                                          builder: (context) => const RideReviewScreen(),
                                         ),
                                         (route) => false,
                                       );
 
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
+                                        SnackBar(
                                           content: Text(
-                                            'Review submitted successfully! Thank you.',
+                                            context.tr('Review submitted successfully! Thank you.'),
                                           ),
                                           backgroundColor: Colors.green,
                                         ),
@@ -830,7 +837,7 @@ class _RideCompletedScreenState
                                       ),
                                     )
                                   : Text(
-                                      'Submit Review',
+                                      context.tr('Submit Review'),
 
                                       style: TextStyle(
                                         fontFamily: 'Geologica',

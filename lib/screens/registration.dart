@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import '../rides/mapscreen.dart';
 import '../services/auth_service.dart';
 
@@ -71,8 +72,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
     if (result['success'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Registration Successful"),
+        SnackBar(
+          content: Text(context.tr("Registration Successful")),
           backgroundColor: Colors.green,
         ),
       );
@@ -87,7 +88,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result['message'] ?? "Registration failed"),
+          content: Text(result['message'] ?? context.tr("Registration failed")),
           backgroundColor: Colors.red.shade700,
         ),
       );
@@ -208,7 +209,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                             child: Text(
 
-                              "Registration",
+                              context.tr("Registration"),
 
                               style: TextStyle(
 
@@ -312,7 +313,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 //==============================
 
                               Text(
-                                "Name",
+                                context.tr("Name"),
                                 style: TextStyle(
                                   fontSize: labelSize,
                                   fontWeight: FontWeight.w500,
@@ -332,7 +333,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                   validator: (value) {
 
                                     if (value == null || value.trim().isEmpty) {
-                                      return "Please enter your name";
+                                      return context.tr("Please enter your name");
                                     }
 
                                     return null;
@@ -349,7 +350,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                                   decoration: InputDecoration(
 
-                                    hintText: "Enter Name",
+                                    hintText: context.tr("Enter Name"),
 
                                     contentPadding: const EdgeInsets.symmetric(
                                       vertical: 14,
@@ -393,7 +394,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 //==============================
 
                               Text(
-                                "Phone Number",
+                                context.tr("Phone Number"),
                                 style: TextStyle(
                                   fontSize: labelSize,
                                   fontWeight: FontWeight.w500,
@@ -413,11 +414,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                   validator: (value) {
 
                                     if (value == null || value.trim().isEmpty) {
-                                      return "Please enter phone number";
+                                      return context.tr("Please enter phone number");
                                     }
 
                                     if (value.length != 10) {
-                                      return "Enter valid phone number";
+                                      return context.tr("Enter valid phone number");
                                     }
 
                                     return null;
@@ -437,7 +438,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                                   decoration: InputDecoration(
 
-                                    hintText: "Enter Phone Number",
+                                    hintText: context.tr("Enter Phone Number"),
 
                                     contentPadding: const EdgeInsets.symmetric(
                                       vertical: 14,
@@ -481,7 +482,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 //==============================
 
                               Text(
-                                "Set Password",
+                                context.tr("Set Password"),
                                 style: TextStyle(
                                   fontSize: labelSize,
                                   fontWeight: FontWeight.w500,
@@ -501,11 +502,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                   validator: (value) {
 
                                     if (value == null || value.isEmpty) {
-                                      return "Please enter password";
+                                      return context.tr("Please enter password");
                                     }
 
                                     if (value.length < 8) {
-                                      return "Minimum 8 characters";
+                                      return context.tr("Minimum 8 characters");
                                     }
 
                                     return null;
@@ -523,7 +524,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                                   decoration: InputDecoration(
 
-                                    hintText: "Enter Password",
+                                    hintText: context.tr("Enter Password"),
 
                                     contentPadding: const EdgeInsets.symmetric(
                                       vertical: 14,
@@ -612,7 +613,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                                     Text(
 
-                                      "Password must contain:",
+                                      context.tr("Password must contain:"),
 
                                       style: TextStyle(
 
@@ -627,25 +628,25 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                     const SizedBox(height: 12),
 
                                     _passwordRule(
-                                      "At least 8 characters",
+                                      context.tr("At least 8 characters"),
                                     ),
 
                                     const SizedBox(height: 8),
 
                                     _passwordRule(
-                                      "One uppercase letter",
+                                      context.tr("One uppercase letter"),
                                     ),
 
                                     const SizedBox(height: 8),
 
                                     _passwordRule(
-                                      "One lowercase letter",
+                                      context.tr("One lowercase letter"),
                                     ),
 
                                     const SizedBox(height: 8),
 
                                     _passwordRule(
-                                      "One number or special character",
+                                      context.tr("One number or special character"),
                                     ),
 
                                   ],
@@ -748,7 +749,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                 )
                               : Text(
 
-                                  "Submit",
+                                  context.tr("Submit"),
 
                                   style: TextStyle(
 

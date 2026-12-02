@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/pickupmaplocation.dart';
 import 'package:metersay_app/rides/destinationmaplocation.dart';
 import 'package:metersay_app/rides/bookride.dart';
@@ -235,7 +236,7 @@ class _PickupDropLocationState extends State<PickupDropLocation> {
 
                         Center(
                           child: Text(
-                            "Dashboard",
+                            context.tr("Dashboard"),
 
                             textAlign: TextAlign.center,
 
@@ -432,8 +433,8 @@ class _PickupDropLocationState extends State<PickupDropLocation> {
                                                   }
                                                 },
 
-                                                decoration: const InputDecoration(
-                                                  hintText: "Pickup location",
+                                                decoration: InputDecoration(
+                                                  hintText: context.tr("Pickup location"),
                                                   border: InputBorder.none,
                                                   isCollapsed: true,
                                                 ),
@@ -554,8 +555,8 @@ class _PickupDropLocationState extends State<PickupDropLocation> {
                                                   }
                                                 },
 
-                                                decoration: const InputDecoration(
-                                                  hintText: "Drop location",
+                                                decoration: InputDecoration(
+                                                  hintText: context.tr("Drop location"),
                                                   border: InputBorder.none,
                                                   isCollapsed: true,
                                                 ),
@@ -666,7 +667,7 @@ class _PickupDropLocationState extends State<PickupDropLocation> {
                                   ),
 
                                   child: Text(
-                                    "Select on map",
+                                    context.tr("Select on map"),
                                     style: TextStyle(
                                       fontFamily: "InriaSerif",
                                       fontSize: isDesktop ? 14 : 14,

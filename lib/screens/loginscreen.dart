@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import '/rides/mapscreen.dart';
 import '../services/auth_service.dart';
 
@@ -85,7 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            result['message'] ?? 'Login failed. Please check your credentials.',
+            result['message'] ?? context.tr('Login failed. Please check your credentials.'),
           ),
           backgroundColor: Colors.red.shade700,
         ),
@@ -111,9 +112,9 @@ class _LoginScreenState extends State<LoginScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              title: const Text(
-                'Reset Password',
-                style: TextStyle(
+              title: Text(
+                context.tr('Reset Password'),
+                style: const TextStyle(
                   fontFamily: 'Geologica',
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
@@ -144,30 +145,30 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextField(
                       controller: resetPhoneController,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Registered Phone Number',
-                        prefixIcon: Icon(Icons.phone),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.tr('Registered Phone Number'),
+                        prefixIcon: const Icon(Icons.phone),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: newPasswordController,
                       obscureText: true,
-                      decoration: const InputDecoration(
-                        labelText: 'New Password',
-                        prefixIcon: Icon(Icons.lock_outline),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.tr('New Password'),
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: confirmPasswordController,
                       obscureText: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Confirm New Password',
-                        prefixIcon: Icon(Icons.lock_reset),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.tr('Confirm New Password'),
+                        prefixIcon: const Icon(Icons.lock_reset),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ],
@@ -176,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
               actions: [
                 TextButton(
                   onPressed: isResetting ? null : () => Navigator.pop(dialogCtx),
-                  child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+                  child: Text(context.tr('Cancel'), style: const TextStyle(color: Colors.grey)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -191,11 +192,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           final confirmPass = confirmPasswordController.text;
 
                           if (phone.isEmpty || newPass.isEmpty) {
-                            setDialogState(() => dialogError = 'Please fill all fields');
+                            setDialogState(() => dialogError = context.tr('Please fill all fields'));
                             return;
                           }
                           if (newPass != confirmPass) {
-                            setDialogState(() => dialogError = 'Passwords do not match');
+                            setDialogState(() => dialogError = context.tr('Passwords do not match'));
                             return;
                           }
 
@@ -215,16 +216,16 @@ class _LoginScreenState extends State<LoginScreen> {
                             Navigator.pop(dialogCtx);
                             passwordController.text = newPass;
                             phoneController.text = phone;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Password updated successfully! Tap LOGIN to continue.'),
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              SnackBar(
+                                content: Text(this.context.tr('Password updated successfully! Tap LOGIN to continue.')),
                                 backgroundColor: Colors.green,
                               ),
                             );
                           } else {
                             setDialogState(() {
                               isResetting = false;
-                              dialogError = res['message'] ?? 'Failed to update password';
+                              dialogError = res['message'] ?? context.tr('Failed to update password');
                             });
                           }
                         },
@@ -237,9 +238,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             color: Colors.black,
                           ),
                         )
-                      : const Text(
-                          'Save Password',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                      : Text(
+                          context.tr('Save Password'),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                 ),
               ],
@@ -317,7 +318,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   alignment: Alignment.center,
 
                   child: Text(
-                    'Welcome to METERSAY',
+                    context.tr('Welcome to METERSAY'),
 
                     style: TextStyle(
                       fontSize: titleSize,
@@ -400,7 +401,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 alignment: Alignment.centerLeft,
 
                                 child: Text(
-                                  'Enter Registered Phone Number',
+                                  context.tr('Enter Registered Phone Number'),
 
                                   style: TextStyle(
                                     fontSize: isDesktop ? 17 : 14,
@@ -430,11 +431,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
                                   validator: (value) {
                                     if (value == null || value.trim().isEmpty) {
-                                      return 'Please enter phone number';
+                                      return context.tr('Please enter phone number');
                                     }
 
                                     if (!RegExp(r'^[0-9]{10}$').hasMatch(value.trim())) {
-                                      return 'Enter valid 10 digit phone number';
+                                      return context.tr('Enter valid 10 digit phone number');
                                     }
 
                                     return null;
@@ -485,7 +486,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 alignment: Alignment.centerLeft,
 
                                 child: Text(
-                                  'Enter Password',
+                                  context.tr('Enter Password'),
 
                                   style: TextStyle(
                                     fontSize: isDesktop ? 17 : 14,
@@ -513,7 +514,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                                   validator: (value) {
                                     if (value == null || value.isEmpty) {
-                                      return 'Please enter password';
+                                      return context.tr('Please enter password');
                                     }
 
                                     return null;
@@ -547,8 +548,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
 
                                       tooltip: obscurePassword
-                                          ? 'Show password'
-                                          : 'Hide password',
+                                          ? context.tr('Show password')
+                                          : context.tr('Hide password'),
                                     ),
 
                                     border: OutlineInputBorder(
@@ -623,7 +624,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                               ),
                                             )
                                           : Text(
-                                              'L O G I N',
+                                              context.tr('L O G I N'),
 
                                               style: TextStyle(
                                                 fontSize: isDesktop ? 19 : 17,
@@ -663,7 +664,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
 
                                   child: Text(
-                                    'Forgot Password..?',
+                                    context.tr('Forgot Password..?'),
 
                                     style: TextStyle(
                                       fontSize: isDesktop ? 14 : 12,

@@ -26,6 +26,11 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
 
       if (loggedIn) {
+        await AuthService().fetchProfile().timeout(
+          const Duration(seconds: 3),
+          onTimeout: () => {'success': false},
+        );
+        if (!mounted) return;
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const MappingScreen()),

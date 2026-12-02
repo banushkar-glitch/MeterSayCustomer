@@ -32,11 +32,14 @@ public class AuthService {
             throw new IllegalArgumentException("Phone number is already registered!");
         }
 
+        String lang = UserService.normalizeLanguageCode(request.getPreferredLanguage());
+
         User user = User.builder()
                 .name(request.getName().trim())
                 .phoneNumber(phone)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(Role.CUSTOMER)
+                .preferredLanguage(lang)
                 .build();
 
         User savedUser = userRepository.save(user);
@@ -54,6 +57,7 @@ public class AuthService {
                 .name(savedUser.getName())
                 .phoneNumber(savedUser.getPhoneNumber())
                 .role(savedUser.getRole().name())
+                .preferredLanguage(UserService.normalizeLanguageCode(savedUser.getPreferredLanguage()))
                 .message("Customer registered successfully")
                 .build();
     }
@@ -81,6 +85,7 @@ public class AuthService {
                 .name(user.getName())
                 .phoneNumber(user.getPhoneNumber())
                 .role(user.getRole().name())
+                .preferredLanguage(UserService.normalizeLanguageCode(user.getPreferredLanguage()))
                 .message("Login successful")
                 .build();
     }

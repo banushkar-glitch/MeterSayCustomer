@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
 import 'package:metersay_app/rides/rideraccepted.dart';
 import 'package:metersay_app/services/location_service.dart';
@@ -196,16 +197,31 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Auto driver assigned: ${data['driverName'] ?? 'Driver'}!'),
+              content: Text(
+                context.tr(
+                  'Auto driver assigned: {name}!',
+                  params: {'name': '${data['driverName'] ?? 'Driver'}'},
+                ),
+              ),
               backgroundColor: Colors.green,
             ),
           );
+
+          final rawResolvedRideId = data['rideId'] ?? data['id'] ?? data['bookingId'] ?? _rideId;
+          final int? resolvedRideId = rawResolvedRideId != null
+              ? (rawResolvedRideId is int ? rawResolvedRideId : int.tryParse(rawResolvedRideId.toString()))
+              : null;
+          final rawDriverId = data['driverId'] ?? data['driver']?['id'] ?? data['driver']?['driverId'];
+          final int? resolvedDriverId = rawDriverId != null
+              ? (rawDriverId is int ? rawDriverId : int.tryParse(rawDriverId.toString()))
+              : null;
 
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
               builder: (context) => RiderAccepted(
-                rideId: data['rideId'],
+                rideId: resolvedRideId,
+                driverId: resolvedDriverId,
                 driverName: data['driverName'],
                 driverPhoneNumber: data['driverPhoneNumber'],
                 autoNumber: data['autoNumber'],
@@ -243,21 +259,21 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
-          title: const Text(
-            'Cancel Ride Search',
-            style: TextStyle(
+          title: Text(
+            context.tr('Cancel Ride Search'),
+            style: const TextStyle(
               fontFamily: 'Geologica',
               fontWeight: FontWeight.w600,
             ),
           ),
-          content: const Text(
-            'Are you sure you want to cancel searching for nearby auto drivers?',
-            style: TextStyle(fontFamily: 'Inria Serif'),
+          content: Text(
+            context.tr('Are you sure you want to cancel searching for nearby auto drivers?'),
+            style: const TextStyle(fontFamily: 'Inria Serif'),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Keep Searching', style: TextStyle(color: Colors.black)),
+              child: Text(context.tr('Keep Searching'), style: const TextStyle(color: Colors.black)),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -270,7 +286,7 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('Cancel Ride', style: TextStyle(color: Colors.white)),
+              child: Text(context.tr('Cancel Ride'), style: const TextStyle(color: Colors.white)),
             ),
           ],
         );
@@ -304,8 +320,8 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Ride search has been cancelled.'),
+      SnackBar(
+        content: Text(context.tr('Ride search has been cancelled.')),
         backgroundColor: Colors.black87,
       ),
     );
@@ -470,7 +486,7 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
           ),
           Center(
             child: Text(
-              'Locating Driver',
+              context.tr('Locating Driver'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Geologica',
@@ -548,7 +564,7 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
 
             // Title
             Text(
-              _isSearching ? 'Locating your auto driver' : 'Driver Search Status',
+              context.tr(_isSearching ? 'Locating your auto driver' : 'Driver Search Status'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Geologica',
@@ -561,7 +577,7 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
 
             // Subtitle / Status message
             Text(
-              _statusMessage,
+              context.tr(_statusMessage),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Inria Serif',
@@ -761,7 +777,7 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
                 ),
               )
             : Text(
-                'Cancel Ride',
+                context.tr('Cancel Ride'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Inria Serif',

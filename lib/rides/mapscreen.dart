@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/sliders/customermenu.dart';
 import 'package:metersay_app/rides/pickupdroplocation.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -188,8 +189,10 @@ class _MappingScreenState extends State<MappingScreen> {
                         icon: _pickupMarkerIcon,
                         anchor: const Offset(0.5, 1.0),
                         infoWindow: InfoWindow(
-                          title: 'Pickup Location',
-                          snippet: _pickupAddress,
+                          title: context.tr('Pickup Location'),
+                          snippet: _pickupAddress == "Locating pickup point..." || _pickupAddress == "Fetching address..."
+                              ? context.tr(_pickupAddress)
+                              : _pickupAddress,
                         ),
                       ),
                     },
@@ -344,7 +347,7 @@ class _MappingScreenState extends State<MappingScreen> {
             // =================================================
 
             Text(
-              'Dashboard',
+              context.tr('Dashboard'),
 
               style: TextStyle(
                 fontFamily: 'Geologica',
@@ -467,7 +470,9 @@ class _MappingScreenState extends State<MappingScreen> {
                 ),
               )
             : Text(
-                _pickupAddress,
+                (_pickupAddress == "Locating pickup point..." || _pickupAddress == "Fetching address...")
+                    ? context.tr(_pickupAddress)
+                    : _pickupAddress,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -562,7 +567,7 @@ class _MappingScreenState extends State<MappingScreen> {
             // ==================================================
 
             Text(
-              'Select your Destination.',
+              context.tr('Select your Destination.'),
 
               textAlign: TextAlign.center,
 
@@ -661,7 +666,7 @@ class _MappingScreenState extends State<MappingScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          'Where would you like to go?',
+                          context.tr('Where would you like to go?'),
                           style: TextStyle(
                             fontFamily: 'InriaSerif',
                             fontSize: isDesktop
@@ -777,7 +782,7 @@ class _MappingScreenState extends State<MappingScreen> {
           const SizedBox(height: 3),
 
           Text(
-            label,
+            context.tr(label),
 
             style: TextStyle(
               fontFamily: 'InriaSerif',

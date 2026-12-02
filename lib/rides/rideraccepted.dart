@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/activeride.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
+import 'package:metersay_app/rides/ridecompleted.dart';
 import 'package:metersay_app/sliders/customermenu.dart';
 import 'package:metersay_app/sliders/rejectslider.dart';
 import 'package:metersay_app/services/location_service.dart';
@@ -11,6 +13,7 @@ import 'package:metersay_app/services/ride_service.dart';
 
 class RiderAccepted extends StatefulWidget {
   final int? rideId;
+  final int? driverId;
   final String? driverName;
   final String? driverPhoneNumber;
   final String? autoNumber;
@@ -28,6 +31,7 @@ class RiderAccepted extends StatefulWidget {
   const RiderAccepted({
     super.key,
     this.rideId,
+    this.driverId,
     this.driverName,
     this.driverPhoneNumber,
     this.autoNumber,
@@ -65,10 +69,12 @@ class _RiderAcceptedState extends State<RiderAccepted> {
   String _arrivalBannerText = 'Driver is on the way to pickup';
   double? _driverLat;
   double? _driverLng;
+  int? _driverId;
 
   @override
   void initState() {
     super.initState();
+    _driverId = widget.driverId;
     _driverLat = widget.driverLatitude;
     _driverLng = widget.driverLongitude;
     // OTP will only be populated dynamically when driver arrives
@@ -170,10 +176,10 @@ class _RiderAcceptedState extends State<RiderAccepted> {
             });
 
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Auto driver has arrived at pickup! Share OTP with driver.'),
+              SnackBar(
+                content: Text(context.tr('Auto driver has arrived at pickup! Share OTP with driver.')),
                 backgroundColor: Colors.green,
-                duration: Duration(seconds: 4),
+                duration: const Duration(seconds: 4),
               ),
             );
           }
@@ -193,9 +199,14 @@ class _RiderAcceptedState extends State<RiderAccepted> {
         } else if (status == 'RIDE_STARTED' || status == 'IN_PROGRESS' || status == 'STARTED') {
           _pollingTimer?.cancel();
 
+          final rawDriverId = data['driverId'] ?? data['driver']?['id'] ?? data['driver']?['driverId'];
+          if (rawDriverId != null) {
+            _driverId = rawDriverId is int ? rawDriverId : int.tryParse(rawDriverId.toString());
+          }
+
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ride started! Fare will be calculated on driver\'s meter.'),
+            SnackBar(
+              content: Text(context.tr('Ride started! Fare will be calculated on driver\'s meter.')),
               backgroundColor: Colors.green,
             ),
           );
@@ -205,6 +216,7 @@ class _RiderAcceptedState extends State<RiderAccepted> {
             MaterialPageRoute(
               builder: (context) => ActiveRideScreen(
                 rideId: widget.rideId,
+                driverId: _driverId ?? widget.driverId,
                 driverName: widget.driverName,
                 driverPhoneNumber: widget.driverPhoneNumber,
                 autoNumber: widget.autoNumber,
@@ -220,12 +232,35 @@ class _RiderAcceptedState extends State<RiderAccepted> {
               ),
             ),
           );
+        } else if (status == 'COMPLETED' || status == 'RIDE_COMPLETED' || status == 'completed') {
+          _pollingTimer?.cancel();
+          final rawDriverId = data['driverId'] ?? data['driver']?['id'] ?? data['driver']?['driverId'];
+          if (rawDriverId != null) {
+            _driverId = rawDriverId is int ? rawDriverId : int.tryParse(rawDriverId.toString());
+          }
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => RideCompletedScreen(
+                rideId: widget.rideId,
+                driverId: _driverId ?? widget.driverId,
+                driverName: widget.driverName,
+                autoNumber: widget.autoNumber,
+                pickupAddress: widget.pickupAddress,
+                dropAddress: widget.dropAddress,
+                pickupLatitude: widget.pickupLatitude,
+                pickupLongitude: widget.pickupLongitude,
+                dropLatitude: widget.dropLatitude,
+                dropLongitude: widget.dropLongitude,
+              ),
+            ),
+          );
         } else if (status == 'CANCELLED' || status == 'cancelled') {
           _pollingTimer?.cancel();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ride has been cancelled.'),
+            SnackBar(
+              content: Text(context.tr('Ride has been cancelled.')),
               backgroundColor: Colors.black87,
             ),
           );
@@ -391,7 +426,7 @@ class _RiderAcceptedState extends State<RiderAccepted> {
                         // ==================================================
 
                         Text(
-                          'Ride Details',
+                          context.tr('Ride Details'),
 
                           style: TextStyle(
                             fontSize: isDesktop ? 28.0 : 20.0,
@@ -555,7 +590,7 @@ class _RideDetailsSheet extends StatelessWidget {
               // ============================================================
 
               Text(
-                arrivalMessage,
+                context.tr(arrivalMessage),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Inria Serif',
@@ -609,7 +644,7 @@ class _RideDetailsSheet extends StatelessWidget {
                         // ==================================================
 
                         Text(
-                          'OTP :',
+                          context.tr('OTP :'),
                           style: TextStyle(
                             fontFamily: 'Inria Serif',
                             fontSize: screenWidth > 700
@@ -817,7 +852,7 @@ class _DriverCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Name : $driverName',
+                        context.tr('Name : {name}', params: {'name': driverName}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -829,7 +864,7 @@ class _DriverCard extends StatelessWidget {
                       const SizedBox(height: 2),
 
                       Text(
-                        'Vh no : $autoNumber',
+                        context.tr('Vh no : {no}', params: {'no': autoNumber}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -855,7 +890,7 @@ class _DriverCard extends StatelessWidget {
 
               Expanded(
                 child: _ActionButton(
-                  text: 'Message',
+                  text: context.tr('Message'),
                   icon: Icons.chat_bubble_outline,
                   screenWidth: screenWidth,
                 ),
@@ -865,7 +900,7 @@ class _DriverCard extends StatelessWidget {
 
               Expanded(
                 child: _ActionButton(
-                  text: 'Call',
+                  text: context.tr('Call'),
                   icon: Icons.phone,
                   screenWidth: screenWidth,
                 ),
@@ -1033,11 +1068,9 @@ class _CancelWarning extends StatelessWidget {
                     ),
 
                     child: Text(
-                      'Canceling rides more than 2 times '
-                          'in a single day may temporarily block '
-                          'your account for 24 hours. Please accept '
-                          'rides responsibly to maintain smooth '
-                          'service for customers.',
+                      context.tr(
+                        'Canceling rides more than 2 times in a single day may temporarily block your account for 24 hours. Please accept rides responsibly to maintain smooth service for customers.',
+                      ),
 
                       maxLines: 4,
 
@@ -1083,7 +1116,7 @@ class _CancelWarning extends StatelessWidget {
                     ),
 
                     child: Text(
-                      'Cancel Ride',
+                      context.tr('Cancel Ride'),
 
                       style: TextStyle(
                         fontFamily: 'Roboto',

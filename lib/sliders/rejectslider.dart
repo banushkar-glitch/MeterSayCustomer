@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
 import 'package:metersay_app/services/ride_service.dart';
 
@@ -266,7 +267,7 @@ class _CancelRideBottomSheetState
                   // ==================================================
 
                   Text(
-                    'Why do you want to Cancel this ride?',
+                    context.tr('Why do you want to Cancel this ride?'),
 
                     textAlign: TextAlign.center,
 
@@ -308,7 +309,7 @@ class _CancelRideBottomSheetState
                       // ==================================================
 
                       _ReasonTile(
-                        text: 'Pickup too far away',
+                        text: context.tr('Pickup too far away'),
                         value: 'Pickup too far away',
                         selectedReason: selectedReason,
                         screenWidth: screenWidth,
@@ -330,7 +331,7 @@ class _CancelRideBottomSheetState
                       // ==================================================
 
                       _ReasonTile(
-                        text: 'Heavy traffic',
+                        text: context.tr('Heavy traffic'),
                         value: 'Heavy traffic',
                         selectedReason: selectedReason,
                         screenWidth: screenWidth,
@@ -352,7 +353,7 @@ class _CancelRideBottomSheetState
                       // ==================================================
 
                       _ReasonTile(
-                        text: 'Vehicle issue',
+                        text: context.tr('Vehicle issue'),
                         value: 'Vehicle issue',
                         selectedReason: selectedReason,
                         screenWidth: screenWidth,
@@ -374,7 +375,7 @@ class _CancelRideBottomSheetState
                       // ==================================================
 
                       _ReasonTile(
-                        text: 'Going offline',
+                        text: context.tr('Going offline'),
                         value: 'Going offline',
                         selectedReason: selectedReason,
                         screenWidth: screenWidth,
@@ -396,7 +397,7 @@ class _CancelRideBottomSheetState
                       // ==================================================
 
                       _ReasonTile(
-                        text: 'Personal reason',
+                        text: context.tr('Personal reason'),
                         value: 'Personal reason',
                         selectedReason: selectedReason,
                         screenWidth: screenWidth,
@@ -418,7 +419,7 @@ class _CancelRideBottomSheetState
                       // ==================================================
 
                       _ReasonTile(
-                        text: 'Other reason',
+                        text: context.tr('Other reason'),
                         value: 'Other reason',
                         selectedReason: selectedReason,
                         screenWidth: screenWidth,
@@ -483,8 +484,8 @@ class _CancelRideBottomSheetState
                               // CHECK WHETHER A REASON IS SELECTED
                               if (selectedReason == null) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Please select a reason'),
+                                  SnackBar(
+                                    content: Text(context.tr('Please select a reason')),
                                   ),
                                 );
                                 return;
@@ -525,7 +526,12 @@ class _CancelRideBottomSheetState
 
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Ride cancelled: $reason'),
+                                  content: Text(
+                                    context.tr(
+                                      'Ride cancelled: {reason}',
+                                      params: {'reason': context.tr(reason)},
+                                    ),
+                                  ),
                                   backgroundColor: Colors.black87,
                                 ),
                               );
@@ -555,7 +561,7 @@ class _CancelRideBottomSheetState
                               ),
                             )
                           : Text(
-                              'Submit',
+                              context.tr('Submit'),
                               style: TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: isDesktop

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
 
 class RideReviewScreen extends StatefulWidget {
@@ -96,13 +97,19 @@ class _RideReviewScreenState
 
                           onPressed: () {
 
-                            // TODO : Open Drawer
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const MappingScreen(),
+                              ),
+                              (route) => false,
+                            );
 
                           },
 
                           icon: Icon(
 
-                            Icons.menu,
+                            Icons.arrow_back,
 
                             color: Colors.black,
 
@@ -118,7 +125,7 @@ class _RideReviewScreenState
 
                             child: Text(
 
-                              "Ride Review",
+                              context.tr("Ride Review"),
 
                               style: TextStyle(
 
@@ -206,7 +213,7 @@ class _RideReviewScreenState
 
                             Text(
 
-                              "Thank you for your review !",
+                              context.tr("Thank you for your review !"),
 
                               textAlign: TextAlign.center,
 
@@ -227,7 +234,7 @@ class _RideReviewScreenState
                             ),
 
                             Text(
-                              "Thank you for the rating! 🛺 Your feedback has been recorded. Ready for your next booking? Keep the meter running and stay online to find your next passenger nearby!",
+                              context.tr("Thank you for the rating! 🛺 Your feedback has been recorded. Thank you for riding with MeterSay!"),
                               textAlign: TextAlign.center,
                               softWrap: true,
                               style: TextStyle(
@@ -257,12 +264,9 @@ class _RideReviewScreenState
 
                   width: double.infinity,
 
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.of(context).padding.bottom,
-                  ),
-
-                  constraints: const BoxConstraints(
-                    minHeight: 80,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPadding,
+                    vertical: 16,
                   ),
 
                   decoration: const BoxDecoration(
@@ -283,6 +287,39 @@ class _RideReviewScreenState
 
                     ],
 
+                  ),
+
+                  child: Center(
+                    child: SizedBox(
+                      width: bodyWidth,
+                      height: isDesktop ? 50 : 46,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const MappingScreen(),
+                            ),
+                            (route) => false,
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFFD329),
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: Text(
+                          context.tr("Back to Dashboard"),
+                          style: TextStyle(
+                            fontSize: isDesktop ? 18 : 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
 
                 ),

@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -44,6 +45,13 @@ public class RideController {
         if (response == null) {
             return ResponseEntity.noContent().build();
         }
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/my-rides")
+    public ResponseEntity<List<RideDetailsResponse>> getMyRides(Authentication authentication) {
+        String phoneNumber = authentication.getName();
+        List<RideDetailsResponse> response = rideService.getCustomerRides(phoneNumber);
         return ResponseEntity.ok(response);
     }
 

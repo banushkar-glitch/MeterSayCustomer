@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'accountcreated.dart';
 
 class OtpScreen extends StatefulWidget {
@@ -156,7 +157,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
                             child: Text(
 
-                              "Registration",
+                              context.tr("Registration"),
 
                               style: TextStyle(
 
@@ -246,9 +247,11 @@ class _OtpScreenState extends State<OtpScreen> {
 
                               child: Text(
 
-                                "Please enter the one time\n"
-                                    "password sent to your\n"
-                                    "registered mobile number.",
+                                context.tr(
+                                  "Please enter the one time\n"
+                                      "password sent to your\n"
+                                      "registered mobile number.",
+                                ),
 
                                 textAlign: TextAlign.center,
 
@@ -429,7 +432,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
                                 child: Text(
 
-                                  "Resend",
+                                  context.tr("Resend"),
 
                                   style: TextStyle(
 
@@ -591,7 +594,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
                           child: Text(
 
-                            "Verify OTP",
+                            context.tr("Verify OTP"),
 
                             style: TextStyle(
 

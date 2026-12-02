@@ -48,6 +48,10 @@ public class User {
     @Column(name = "auto_model", length = 50)
     private String autoModel;
 
+    @Column(name = "preferred_language", length = 10)
+    @Builder.Default
+    private String preferredLanguage = "en";
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
@@ -60,6 +64,9 @@ public class User {
         this.updatedAt = LocalDateTime.now();
         if (this.role == null) {
             this.role = Role.CUSTOMER;
+        }
+        if (this.preferredLanguage == null || this.preferredLanguage.isBlank()) {
+            this.preferredLanguage = "en";
         }
     }
 

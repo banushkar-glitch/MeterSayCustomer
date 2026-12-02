@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
 import 'package:metersay_app/rides/ridecompleted.dart';
 import 'package:metersay_app/sliders/customermenu.dart';
@@ -11,6 +12,7 @@ import 'package:metersay_app/services/ride_service.dart';
 
 class ActiveRideScreen extends StatefulWidget {
   final int? rideId;
+  final int? driverId;
   final String? driverName;
   final String? driverPhoneNumber;
   final String? autoNumber;
@@ -27,6 +29,7 @@ class ActiveRideScreen extends StatefulWidget {
   const ActiveRideScreen({
     super.key,
     this.rideId,
+    this.driverId,
     this.driverName,
     this.driverPhoneNumber,
     this.autoNumber,
@@ -57,6 +60,8 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
   Timer? _pollingTimer;
 
   int? _rideId;
+  int? _driverId;
+  bool _hasNavigatedToCompleted = false;
   String? _driverName;
   String? _autoNumber;
   String? _autoModel;
@@ -77,6 +82,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
   void initState() {
     super.initState();
     _rideId = widget.rideId;
+    _driverId = widget.driverId;
     _driverName = widget.driverName;
     _autoNumber = widget.autoNumber;
     _autoModel = widget.autoModel;
@@ -183,7 +189,14 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
     if (response['success'] == true && response['data'] != null) {
       final data = response['data'];
       setState(() {
-        _rideId ??= data['rideId'];
+        final rawRideId = data['rideId'] ?? data['id'] ?? data['bookingId'];
+        if (rawRideId != null) {
+          _rideId = rawRideId is int ? rawRideId : int.tryParse(rawRideId.toString());
+        }
+        final rawDriverId = data['driverId'] ?? data['driver']?['id'] ?? data['driver']?['driverId'];
+        if (rawDriverId != null) {
+          _driverId = rawDriverId is int ? rawDriverId : int.tryParse(rawDriverId.toString());
+        }
         _driverName ??= data['driverName'];
         _autoNumber ??= data['autoNumber'];
         _autoModel ??= data['autoModel'];
@@ -203,9 +216,64 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
     }
   }
 
+  void _navigateToCompletedScreen([Map<String, dynamic>? data]) {
+    if (_hasNavigatedToCompleted) return;
+    _hasNavigatedToCompleted = true;
+    _pollingTimer?.cancel();
+
+    if (data != null) {
+      final rawRideId = data['rideId'] ?? data['id'] ?? data['bookingId'];
+      if (rawRideId != null) {
+        _rideId = rawRideId is int ? rawRideId : int.tryParse(rawRideId.toString());
+      }
+      final rawDriverId = data['driverId'] ?? data['driver']?['id'] ?? data['driver']?['driverId'];
+      if (rawDriverId != null) {
+        _driverId = rawDriverId is int ? rawDriverId : int.tryParse(rawDriverId.toString());
+      }
+      _driverName ??= data['driverName'];
+      _autoNumber ??= data['autoNumber'];
+      _pickupAddress ??= data['pickupAddress'];
+      _dropAddress ??= data['dropAddress'];
+      _pickupLat ??= (data['pickupLatitude'] as num?)?.toDouble();
+      _pickupLng ??= (data['pickupLongitude'] as num?)?.toDouble();
+      _dropLat ??= (data['dropLatitude'] as num?)?.toDouble();
+      _dropLng ??= (data['dropLongitude'] as num?)?.toDouble();
+    }
+
+    debugPrint('[ActiveRide] Ride completion event received! Booking status is COMPLETED.');
+    debugPrint('[ActiveRide] Correct booking ID: $_rideId, driver ID: $_driverId received.');
+    debugPrint('[ActiveRide] Navigation to review screen triggered.');
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(context.tr('Ride completed! Please pay the fare shown on the auto meter to the driver.')),
+        backgroundColor: Colors.green,
+        duration: const Duration(seconds: 4),
+      ),
+    );
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => RideCompletedScreen(
+          rideId: _rideId,
+          driverId: _driverId,
+          driverName: _driverName,
+          autoNumber: _autoNumber,
+          pickupAddress: _pickupAddress,
+          dropAddress: _dropAddress,
+          pickupLatitude: _pickupLat,
+          pickupLongitude: _pickupLng,
+          dropLatitude: _dropLat,
+          dropLongitude: _dropLng,
+        ),
+      ),
+    );
+  }
+
   void _startStatusPolling() {
     _pollingTimer = Timer.periodic(const Duration(seconds: 3), (timer) async {
-      if (!mounted) return;
+      if (!mounted || _hasNavigatedToCompleted) return;
 
       Map<String, dynamic> response;
       if (_rideId != null) {
@@ -214,11 +282,51 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
         response = await _rideService.getActiveRide();
       }
 
-      if (!mounted) return;
+      if (!mounted || _hasNavigatedToCompleted) return;
+
+      // Handle HTTP 204 No Content from /rides/active when ride is completed
+      if (response['success'] == true && response['hasActiveRide'] == false && response['data'] == null) {
+        debugPrint('[ActiveRide] /rides/active returned 204 (No active ride). Checking completion status...');
+        if (_rideId != null) {
+          final detailsResp = await _rideService.getRideDetails(_rideId!);
+          if (!mounted || _hasNavigatedToCompleted) return;
+          if (detailsResp['success'] == true && detailsResp['data'] != null) {
+            final detailsData = detailsResp['data'];
+            final String statusStr = (detailsData['status'] ?? detailsData['rideStatus'] ?? 'COMPLETED').toString().toUpperCase().trim();
+            debugPrint('[ActiveRide] Booking status is: $statusStr');
+            _navigateToCompletedScreen(detailsData);
+            return;
+          }
+        }
+        _navigateToCompletedScreen();
+        return;
+      }
+
+      // If getRideDetails failed, check if active ride is gone
+      if (_rideId != null && response['success'] == false) {
+        final activeResp = await _rideService.getActiveRide();
+        if (!mounted || _hasNavigatedToCompleted) return;
+        if (activeResp['success'] == true && activeResp['hasActiveRide'] == false) {
+          debugPrint('[ActiveRide] getRideDetails failed but active ride ended -> Ride completed.');
+          _navigateToCompletedScreen();
+          return;
+        }
+      }
 
       if (response['success'] == true && response['data'] != null) {
         final data = response['data'];
-        final String? status = data['status'];
+        final String rawStatus = (data['status'] ?? data['rideStatus'] ?? '').toString();
+        final String normalizedStatus = rawStatus.toUpperCase().trim();
+        debugPrint('[ActiveRide] Polling status: $normalizedStatus | rideId: $_rideId | driverId: $_driverId');
+
+        final rawRideId = data['rideId'] ?? data['id'] ?? data['bookingId'];
+        if (rawRideId != null) {
+          _rideId = rawRideId is int ? rawRideId : int.tryParse(rawRideId.toString());
+        }
+        final rawDriverId = data['driverId'] ?? data['driver']?['id'] ?? data['driver']?['driverId'];
+        if (rawDriverId != null) {
+          _driverId = rawDriverId is int ? rawDriverId : int.tryParse(rawDriverId.toString());
+        }
 
         if (data['driverLatitude'] != null && data['driverLongitude'] != null) {
           setState(() {
@@ -227,39 +335,19 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
           });
         }
 
-        if (status == 'COMPLETED' || status == 'RIDE_COMPLETED' || status == 'completed') {
-          _pollingTimer?.cancel();
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ride completed! Please pay the fare shown on the auto meter to the driver.'),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 4),
-            ),
-          );
-
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => RideCompletedScreen(
-                rideId: _rideId,
-                driverName: _driverName,
-                autoNumber: _autoNumber,
-                pickupAddress: _pickupAddress,
-                dropAddress: _dropAddress,
-                pickupLatitude: _pickupLat,
-                pickupLongitude: _pickupLng,
-                dropLatitude: _dropLat,
-                dropLongitude: _dropLng,
-              ),
-            ),
-          );
-        } else if (status == 'CANCELLED' || status == 'cancelled') {
+        if (normalizedStatus == 'COMPLETED' ||
+            normalizedStatus == 'RIDE_COMPLETED' ||
+            normalizedStatus == 'FINISHED' ||
+            normalizedStatus == 'ENDED' ||
+            normalizedStatus == 'DROPPED') {
+          debugPrint('[ActiveRide] Booking status is COMPLETED.');
+          _navigateToCompletedScreen(data);
+        } else if (normalizedStatus == 'CANCELLED') {
           _pollingTimer?.cancel();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ride has been cancelled.'),
+            SnackBar(
+              content: Text(context.tr('Ride has been cancelled.')),
               backgroundColor: Colors.black87,
             ),
           );
@@ -353,7 +441,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
 
                       Center(
                         child: Text(
-                          'Active Ride',
+                          context.tr('Active Ride'),
 
                           textAlign: TextAlign.center,
 
@@ -625,7 +713,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                                           children: [
 
                                             Text(
-                                              'Name : ${_driverName ?? 'Mahesh Jagtap'}',
+                                              context.tr('Name : {name}', params: {'name': _driverName ?? 'Mahesh Jagtap'}),
 
                                               maxLines: 1,
 
@@ -649,7 +737,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                                             const SizedBox(height: 4),
 
                                             Text(
-                                              'Vh no : ${_autoNumber ?? 'MH 12 AA 1234'}',
+                                              context.tr('Vh no : {no}', params: {'no': _autoNumber ?? 'MH 12 AA 1234'}),
 
                                               maxLines: 1,
 
@@ -763,7 +851,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                                                   mainAxisAlignment: MainAxisAlignment.center,
                                                   children: [
                                                     Text(
-                                                      'Pickup',
+                                                      context.tr('Pickup'),
                                                       style: TextStyle(
                                                         fontFamily: 'Geologica',
                                                         fontSize: isDesktop
@@ -779,7 +867,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                                                     const SizedBox(height: 6),
 
                                                     Text(
-                                                      _pickupAddress ?? 'Pickup location',
+                                                      _pickupAddress ?? context.tr('Pickup location'),
                                                       maxLines: 3,
                                                       overflow: TextOverflow.ellipsis,
                                                       style: TextStyle(
@@ -815,7 +903,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                                                   children: [
 
                                                     Text(
-                                                      'ETA',
+                                                      context.tr('ETA'),
 
                                                       style: TextStyle(
                                                         fontFamily: 'Geologica',
@@ -900,7 +988,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                                                   mainAxisAlignment: MainAxisAlignment.center,
                                                   children: [
                                                     Text(
-                                                      'Drop',
+                                                      context.tr('Drop'),
                                                       style: TextStyle(
                                                         fontFamily: 'Geologica',
                                                         fontSize: isDesktop
@@ -916,7 +1004,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                                                     const SizedBox(height: 6),
 
                                                     Text(
-                                                      _dropAddress ?? 'Drop location',
+                                                      _dropAddress ?? context.tr('Drop location'),
                                                       maxLines: 3,
                                                       overflow: TextOverflow.ellipsis,
                                                       style: TextStyle(
@@ -952,7 +1040,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                                                   children: [
 
                                                     Text(
-                                                      'Distance',
+                                                      context.tr('Distance'),
 
                                                       style: TextStyle(
                                                         fontFamily: 'Geologica',

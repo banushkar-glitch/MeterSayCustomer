@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
+import 'package:metersay_app/screens/settings/help_support/helpsupportsetting_screen.dart';
+import 'package:metersay_app/screens/settings/language_setting/languagesetting_screen.dart';
+import 'package:metersay_app/screens/settings/logout/logoutsetting_screen.dart';
+import 'package:metersay_app/screens/settings/personalinfo/personalinfo_screen.dart';
+import 'package:metersay_app/screens/settings/terms%20condition/termscondition_screen.dart';
 import '../services/auth_service.dart';
-import 'createaccount_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -39,14 +44,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _handleLogout() async {
-    await AuthService().logout();
-    if (!mounted) return;
-
-    Navigator.pushAndRemoveUntil(
+  void _handleLogout() {
+    Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-      (route) => false,
+      MaterialPageRoute(builder: (context) => const LogoutScreen()),
     );
   }
 
@@ -65,10 +66,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Icon(Icons.menu, size: 28),
-                    const Text(
-                      "My Profile",
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    IconButton(
+                      icon: Icon(
+                        Navigator.canPop(context) ? Icons.arrow_back : Icons.menu,
+                        size: 28,
+                      ),
+                      onPressed: () {
+                        if (Navigator.canPop(context)) {
+                          Navigator.pop(context);
+                        }
+                      },
+                    ),
+                    Text(
+                      context.tr("My Profile"),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                     ),
                     const Icon(Icons.notifications_none, size: 28),
                   ],
@@ -101,10 +112,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               // ⭐ RATING
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
-                  Icon(Icons.star, color: Colors.amber),
-                  SizedBox(width: 5),
-                  Text("Rating", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                children: [
+                  const Icon(Icons.star, color: Colors.amber),
+                  const SizedBox(width: 5),
+                  Text(context.tr("Rating"), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 ],
               ),
 
@@ -134,9 +145,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     onPressed: _handleLogout,
-                    child: const Text(
-                      "Logout",
-                      style: TextStyle(color: Colors.red, fontSize: 18),
+                    child: Text(
+                      context.tr("Logout"),
+                      style: const TextStyle(color: Colors.red, fontSize: 18),
                     ),
                   ),
                 ),
@@ -163,13 +174,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           children: [
 
-            _infoRow(Icons.credit_card, "DL Number", "MH 12 XXXX XXXXXX"),
+            _infoRow(Icons.credit_card, context.tr("DL Number"), "MH 12 XXXX XXXXXX"),
             const Divider(),
 
-            _infoRow(Icons.directions_car, "Vehicle Number", "MH XXXXXX"),
+            _infoRow(Icons.directions_car, context.tr("Vehicle Number"), "MH XXXXXX"),
             const Divider(),
 
-            _infoRow(Icons.phone, "Phone", _customerPhone),
+            _infoRow(Icons.phone, context.tr("Phone"), _customerPhone),
           ],
         ),
       ),
@@ -211,9 +222,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _settingItem(
               context,
               Icons.person_outline,
-              "Edit Profile",
+              context.tr("Edit Profile"),
               onTap: () {
-                // 👉 Navigate to Edit Profile
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const PersonalInformationScreen()),
+                );
               },
             ),
 
@@ -222,9 +236,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _settingItem(
               context,
               Icons.language,
-              "Language",
+              context.tr("Language"),
               onTap: () {
-                // 👉 Open Language Screen
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const LanguageScreen()),
+                );
               },
             ),
 
@@ -233,9 +250,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _settingItem(
               context,
               Icons.help_outline,
-              "Help",
+              context.tr("Help"),
               onTap: () {
-                // 👉 Help screen
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const HelpSupportScreen()),
+                );
               },
             ),
 
@@ -244,9 +264,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _settingItem(
               context,
               Icons.description_outlined,
-              "Terms & Conditions",
+              context.tr("Terms & Conditions"),
               onTap: () {
-                // 👉 Terms screen
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const TermsConditionsScreen()),
+                );
               },
             ),
           ],

@@ -17,6 +17,7 @@ public class AuthResponse {
     private String name;
     private String phoneNumber;
     private String role;
+    private String preferredLanguage;
     private String message;
 }
 

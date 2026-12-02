@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/screens/loginscreen.dart';
+import 'package:metersay_app/services/locale_service.dart';
 import 'registration.dart';
-import 'loginscreen.dart';
 class HomeScreen extends StatefulWidget {
 
   const HomeScreen({Key? key}) : super(key: key);
@@ -25,6 +26,14 @@ class _HomeScreenState extends State<HomeScreen> {
     "मराठी",
 
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    selectedLanguage = LocaleService.displayNameForCode(
+      LocaleService.instance.currentLanguageCode,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -153,9 +162,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     borderRadius: BorderRadius.circular(28),
                                   ),
                                 ),
-                                child: const Text(
-                                  "Login",
-                                  style: TextStyle(
+                                child: Text(
+                                  context.tr("Login"),
+                                  style: const TextStyle(
                                     fontFamily: "InriaSerif",
                                     fontSize: 20,
                                     fontWeight: FontWeight.w400,
@@ -197,9 +206,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     borderRadius: BorderRadius.circular(28),
                                   ),
                                 ),
-                                child: const Text(
-                                  "Create Account",
-                                  style: TextStyle(
+                                child: Text(
+                                  context.tr("Create Account"),
+                                  style: const TextStyle(
                                     fontFamily: "InriaSerif",
                                     fontSize: 20,
                                     fontWeight: FontWeight.w400,
@@ -222,12 +231,17 @@ class _HomeScreenState extends State<HomeScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Text(
-                                  "Language :",
-                                  style: TextStyle(
-                                    fontFamily: "InriaSerif",
-                                    fontSize: 22,
-                                    color: Colors.black87,
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      context.tr("Language :"),
+                                      style: const TextStyle(
+                                        fontFamily: "InriaSerif",
+                                        fontSize: 22,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
                                   ),
                                 ),
 
@@ -265,10 +279,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                         );
                                       }).toList(),
-                                      onChanged: (value) {
+                                      onChanged: (value) async {
+                                        if (value == null) return;
                                         setState(() {
-                                          selectedLanguage = value!;
+                                          selectedLanguage = value;
                                         });
+                                        await LocaleService.instance.setLocale(value);
                                       },
                                     ),
                                   ),

@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -243,6 +244,17 @@ public class RideService {
                     return mapToDetailsResponse(ride);
                 })
                 .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RideDetailsResponse> getCustomerRides(String customerPhoneNumber) {
+        User customer = userRepository.findByPhoneNumber(customerPhoneNumber)
+                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with phone: " + customerPhoneNumber));
+
+        List<Ride> rides = rideRepository.findByCustomerOrderByCreatedAtDesc(customer);
+        return rides.stream()
+                .map(this::mapToDetailsResponse)
+                .collect(Collectors.toList());
     }
 
     @Transactional

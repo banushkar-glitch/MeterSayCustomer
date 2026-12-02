@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'welcome_screen.dart';
 class AccountCreatedScreen extends StatefulWidget {
   const AccountCreatedScreen({super.key});
@@ -80,7 +81,7 @@ class _AccountCreatedScreenState
                   ),
 
                   child: Text(
-                    'Account Created Successfully',
+                    context.tr('Account Created Successfully'),
 
                     textAlign: TextAlign.center,
 

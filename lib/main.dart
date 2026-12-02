@@ -1,19 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:metersay_app/rides/activeride.dart';
-import 'package:metersay_app/rides/bookride.dart';
-import 'package:metersay_app/rides/mapscreen.dart';
-import 'package:metersay_app/rides/pickupdroplocation.dart';
-import 'screens/welcome_screen.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
+import 'package:metersay_app/services/locale_service.dart';
 import 'screens/splash_screen.dart';
-import 'screens/createaccount_screen.dart';
-import 'screens/registration.dart';
-import '../rides/ridereview.dart';
-import '../rides/ridecompleted.dart';
-import '../rides/pickupmaplocation.dart';
-import 'screens/createaccount_screen.dart';
-import 'screens/accountcreated.dart';
-void main() {
-  runApp(MeterApp());
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await LocaleService.instance.loadSavedLocale();
+  runApp(const MeterApp());
 }
 
 class MeterApp extends StatelessWidget {
@@ -21,9 +15,22 @@ class MeterApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home:SplashScreen(), // first screen
+    return ValueListenableBuilder<Locale>(
+      valueListenable: LocaleService.instance.localeNotifier,
+      builder: (context, locale, child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const SplashScreen(), // first screen
+        );
+      },
     );
   }
 }

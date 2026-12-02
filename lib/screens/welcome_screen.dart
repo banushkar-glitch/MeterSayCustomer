@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
 
 class WelcomeScreen extends StatefulWidget {
@@ -86,7 +87,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
                     child: Text(
 
-                      "Welcome to METERSAY",
+                      context.tr("Welcome to METERSAY"),
 
                       textAlign: TextAlign.center,
 
@@ -140,7 +141,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
                             Text(
 
-                              "Namaste and Welcome! 🙏",
+                              context.tr("Namaste and Welcome! 🙏"),
 
                               style: TextStyle(
 
@@ -161,7 +162,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             ),
 
                             Text(
-                              "You are now connected directly to the heartbeat of the city—our local auto drivers. Enjoy fair pricing, quick pickups, and hassle-free daily travel. Let’s hit the road!",
+                              context.tr("You are now connected directly to the heartbeat of the city—our local auto drivers. Enjoy fair pricing, quick pickups, and hassle-free daily travel. Let’s hit the road!"),
                               textAlign: TextAlign.left,
 
                               style: TextStyle(
@@ -296,7 +297,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
                           child: Text(
 
-                            "Continue",
+                            context.tr("Continue"),
 
                             style: TextStyle(
 

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_config.dart';
+import 'locale_service.dart';
 
 class AuthService {
   static const String _keyToken = 'auth_token';
@@ -25,6 +26,7 @@ class AuthService {
       'name': name.trim(),
       'phoneNumber': phoneNumber.trim(),
       'password': password,
+      'preferredLanguage': LocaleService.instance.currentLanguageCode,
     });
 
     http.Response? response;
@@ -203,6 +205,9 @@ class AuthService {
     if (data['role'] != null) {
       await prefs.setString(_keyUserRole, data['role']);
     }
+    if (data['preferredLanguage'] != null) {
+      await LocaleService.instance.setLocale(data['preferredLanguage']);
+    }
   }
 
   /// Check whether user is logged in (Auto Login)
@@ -247,7 +252,15 @@ class AuthService {
       );
 
       if (response.statusCode == 200) {
-        return {'success': true, 'data': jsonDecode(response.body)};
+        final data = jsonDecode(response.body);
+        final prefs = await SharedPreferences.getInstance();
+        if (data['name'] != null) prefs.setString(_keyUserName, data['name']);
+        if (data['phoneNumber'] != null) prefs.setString(_keyUserPhone, data['phoneNumber']);
+        if (data['id'] != null) prefs.setInt(_keyUserId, data['id']);
+        if (data['preferredLanguage'] != null) {
+          await LocaleService.instance.setLocale(data['preferredLanguage']);
+        }
+        return {'success': true, 'data': data};
       } else {
         return {'success': false, 'message': 'Failed to load profile'};
       }
@@ -256,9 +269,104 @@ class AuthService {
     }
   }
 
+  /// Change Password for authenticated customer
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final token = await getToken();
+      if (token == null) {
+        return {'success': false, 'message': 'Not logged in'};
+      }
+
+      final url = Uri.parse('${ApiConfig.baseUrl}/customer/change-password');
+      final response = await http.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        }),
+      );
+
+      Map<String, dynamic> data = {};
+      try {
+        data = jsonDecode(response.body);
+      } catch (_) {}
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': data['message'] ?? 'Password changed successfully'};
+      } else {
+        return {'success': false, 'message': data['message'] ?? 'Failed to change password'};
+      }
+    } catch (e) {
+      debugPrint('AuthService changePassword error: $e');
+      return {'success': false, 'message': 'Network error'};
+    }
+  }
+
+  /// Update preferred language for authenticated customer and apply immediately
+  Future<Map<String, dynamic>> updatePreferredLanguage(String languageOrCode) async {
+    final code = LocaleService.normalizeCode(languageOrCode);
+    await LocaleService.instance.setLocale(code);
+
+    try {
+      final token = await getToken();
+      if (token == null) {
+        return {'success': true, 'preferredLanguage': code, 'localOnly': true};
+      }
+
+      final url = Uri.parse('${ApiConfig.baseUrl}/customer/language');
+      final response = await http
+          .put(
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'preferredLanguage': code}),
+          )
+          .timeout(const Duration(seconds: 5));
+
+      Map<String, dynamic> data = {};
+      try {
+        data = jsonDecode(response.body);
+      } catch (_) {}
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'preferredLanguage': data['preferredLanguage'] ?? code,
+          'message': data['message'] ?? 'Language updated',
+        };
+      } else {
+        return {
+          'success': false,
+          'message': data['message'] ?? 'Failed to save language preference',
+        };
+      }
+    } catch (e) {
+      debugPrint('AuthService updatePreferredLanguage error: $e');
+      return {
+        'success': false,
+        'message': 'Network error saving language to server',
+      };
+    }
+  }
+
   /// Logout and clear stored session
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    await prefs.remove(_keyToken);
+    await prefs.remove(_keyUserId);
+    await prefs.remove(_keyUserName);
+    await prefs.remove(_keyUserPhone);
+    await prefs.remove(_keyUserRole);
   }
 }

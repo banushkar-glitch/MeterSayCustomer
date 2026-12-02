@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:metersay_app/l10n/app_localizations.dart';
+import 'package:metersay_app/screens/profile_screen.dart';
+import 'package:metersay_app/screens/settings/logout/logoutsetting_screen.dart';
+import 'package:metersay_app/screens/settings/settings_screen.dart';
+import 'package:metersay_app/services/auth_service.dart';
+import 'package:metersay_app/sliders/mytrips_screen.dart';
+import 'package:metersay_app/sliders/slidebar_screen.dart';
 
-class CustomerMenuScreen extends StatelessWidget {
+class CustomerMenuScreen extends StatefulWidget {
   final VoidCallback? onClose;
 
   const CustomerMenuScreen({
@@ -8,16 +15,50 @@ class CustomerMenuScreen extends StatelessWidget {
     this.onClose,
   });
 
+  @override
+  State<CustomerMenuScreen> createState() => _CustomerMenuScreenState();
+}
+
+class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
+  String _customerName = "Customer Name";
+  String _customerContact = "customer@email.com";
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCustomerInfo();
+  }
+
+  Future<void> _loadCustomerInfo() async {
+    final local = await AuthService().getCurrentUser();
+    if (mounted && local['name'] != null && local['name'].toString().isNotEmpty) {
+      setState(() {
+        _customerName = local['name'];
+        if (local['phoneNumber'] != null && local['phoneNumber'].toString().isNotEmpty) {
+          _customerContact = local['phoneNumber'];
+        }
+      });
+    }
+
+    final fresh = await AuthService().fetchProfile();
+    if (mounted && fresh['success'] == true && fresh['data'] != null) {
+      final data = fresh['data'];
+      setState(() {
+        if (data['name'] != null && data['name'].toString().isNotEmpty) {
+          _customerName = data['name'];
+        }
+        if (data['phoneNumber'] != null && data['phoneNumber'].toString().isNotEmpty) {
+          _customerContact = data['phoneNumber'];
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final Size size = MediaQuery.of(context).size;
 
-
-    final double screenHeight = size.height;
-
     final double screenWidth = size.width;
-
 
     final bool isDesktop = screenWidth >= 900;
     final bool isTablet =
@@ -26,7 +67,6 @@ class CustomerMenuScreen extends StatelessWidget {
     // =====================================================
     // RESPONSIVE DRAWER WIDTH
     // =====================================================
-
 
     final double drawerWidth = isDesktop
         ? 360
@@ -37,11 +77,8 @@ class CustomerMenuScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
 
-
       body: Stack(
         children: [
-
-
 
           // =================================================
           // DARK OVERLAY
@@ -50,7 +87,7 @@ class CustomerMenuScreen extends StatelessWidget {
           Positioned.fill(
             child: GestureDetector(
               onTap: () {
-                onClose?.call();
+                widget.onClose?.call();
               },
               child: Container(
                 color: Colors.black.withOpacity(0.55),
@@ -61,20 +98,19 @@ class CustomerMenuScreen extends StatelessWidget {
           // LEFT SLIDER
           // =================================================
 
+          Positioned(
+            top: MediaQuery.of(context).padding.top,
+            left: 0,
+            bottom: 0,
 
-            Positioned(
-              top: MediaQuery.of(context).padding.top,
-              left: 0,
-              bottom: 0,
-
-              child: GestureDetector(
-                onHorizontalDragEnd: (details) {
-                  // Right to left swipe
-                  if (details.primaryVelocity != null &&
-                      details.primaryVelocity! < -300) {
-                    onClose?.call();
-                  }
-                },
+            child: GestureDetector(
+              onHorizontalDragEnd: (details) {
+                // Right to left swipe
+                if (details.primaryVelocity != null &&
+                    details.primaryVelocity! < -300) {
+                  widget.onClose?.call();
+                }
+              },
 
               child: SizedBox(
                 width: drawerWidth,
@@ -106,8 +142,8 @@ class CustomerMenuScreen extends StatelessWidget {
                     children: [
 
                       // =================================================
-// PROFILE HEADER - SMALL RESPONSIVE
-// =================================================
+                      // PROFILE HEADER - SMALL RESPONSIVE
+                      // =================================================
 
                       Container(
                         width: double.infinity,
@@ -175,10 +211,10 @@ class CustomerMenuScreen extends StatelessWidget {
                                 color: const Color(0xFF51348D),
 
                                 size: isDesktop
-                                    ? 45
-                                    : isTablet
-                                    ? 40
-                                    : 35,
+                                  ? 45
+                                  : isTablet
+                                  ? 40
+                                  : 35,
                               ),
                             ),
 
@@ -191,11 +227,13 @@ class CustomerMenuScreen extends StatelessWidget {
                             ),
 
                             // =========================================
-                            // DRIVER NAME
+                            // CUSTOMER NAME
                             // =========================================
 
                             Text(
-                              'Customer Name',
+                              _customerName == "Customer Name"
+                                  ? context.tr("Customer Name")
+                                  : _customerName,
 
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -222,11 +260,11 @@ class CustomerMenuScreen extends StatelessWidget {
                             ),
 
                             // =========================================
-                            // EMAIL
+                            // CONTACT / EMAIL
                             // =========================================
 
                             Text(
-                              'customer@email.com',
+                              _customerContact,
 
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -248,8 +286,8 @@ class CustomerMenuScreen extends StatelessWidget {
                       ),
 
                       // =================================================
-// MENU ITEMS
-// =================================================
+                      // MENU ITEMS
+                      // =================================================
 
                       Expanded(
                         child: SingleChildScrollView(
@@ -266,7 +304,13 @@ class CustomerMenuScreen extends StatelessWidget {
                                 isDesktop: isDesktop,
                                 isTablet: isTablet,
                                 onTap: () {
-                                  // My Profile action
+                                  widget.onClose?.call();
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const ProfileScreen(),
+                                    ),
+                                  );
                                 },
                               ),
 
@@ -280,12 +324,18 @@ class CustomerMenuScreen extends StatelessWidget {
                                 isDesktop: isDesktop,
                                 isTablet: isTablet,
                                 onTap: () {
-                                  // My Trips action
+                                  widget.onClose?.call();
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const RideHistoryScreen(),
+                                    ),
+                                  );
                                 },
                               ),
 
                               // =========================================
-                              // DRIVER DASHBOARD
+                              // CUSTOMER DASHBOARD
                               // =========================================
 
                               _buildMenuItem(
@@ -294,7 +344,13 @@ class CustomerMenuScreen extends StatelessWidget {
                                 isDesktop: isDesktop,
                                 isTablet: isTablet,
                                 onTap: () {
-                                  // Driver Dashboard action
+                                  widget.onClose?.call();
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const CustomerDashboardScreen(),
+                                    ),
+                                  );
                                 },
                               ),
 
@@ -308,9 +364,19 @@ class CustomerMenuScreen extends StatelessWidget {
                                 isDesktop: isDesktop,
                                 isTablet: isTablet,
                                 onTap: () {
-                                  // Settings action
+                                  widget.onClose?.call();
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const SettingsScreen(),
+                                    ),
+                                  );
                                 },
                               ),
+
+                              // =========================================
+                              // LOGOUT
+                              // =========================================
 
                               _buildMenuItem(
                                 icon: Icons.logout,
@@ -318,7 +384,13 @@ class CustomerMenuScreen extends StatelessWidget {
                                 isDesktop: isDesktop,
                                 isTablet: isTablet,
                                 onTap: () {
-                                  // Logout action
+                                  widget.onClose?.call();
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const LogoutScreen(),
+                                    ),
+                                  );
                                 },
                               ),
                             ],
@@ -326,14 +398,12 @@ class CustomerMenuScreen extends StatelessWidget {
                         ),
                       ),
 
-
-
                     ],
                   ),
                 ),
               ),
             ),
-    ),
+          ),
         ],
       ),
     );
@@ -348,58 +418,57 @@ class CustomerMenuScreen extends StatelessWidget {
   }) {
     return InkWell(
       onTap: onTap,
-      child: Padding(
+      child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: isDesktop
-              ? 22
+              ? 28
               : isTablet
-              ? 18
-              : 15,
+              ? 24
+              : 21,
 
           vertical: isDesktop
-              ? 19
+              ? 20
               : isTablet
-              ? 13
+              ? 18
               : 15,
         ),
 
         child: Row(
           children: [
-
             Icon(
               icon,
-              size: isDesktop
-                  ? 27
-                  : isTablet
-                  ? 25
-                  : 23,
 
-              color: Colors.black87,
+              size: isDesktop
+                  ? 30
+                  : isTablet
+                  ? 27
+                  : 24,
+
+              color: const Color(0xFF51348D),
             ),
 
             SizedBox(
               width: isDesktop
                   ? 20
                   : isTablet
-                  ? 17
+                  ? 18
                   : 15,
             ),
 
             Expanded(
               child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                context.tr(title),
 
                 style: TextStyle(
                   fontSize: isDesktop
-                      ? 21
+                      ? 18
                       : isTablet
-                      ? 19
-                      : 19,
+                      ? 16
+                      : 15,
 
                   fontWeight: FontWeight.w400,
-                  color: Colors.black87,
+
+                  color: const Color(0xFF2C2C2C),
                 ),
               ),
             ),

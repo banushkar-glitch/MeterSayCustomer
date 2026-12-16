@@ -470,6 +470,7 @@ public class RideService {
             builder.driverId(driver.getId())
                     .driverName(driver.getName())
                     .driverPhoneNumber(driver.getPhoneNumber())
+                    .driverPhotoUrl(driver.getProfilePhotoUrl())
                     .autoNumber(driver.getAutoNumber())
                     .autoModel(driver.getAutoModel())
                     .driverLatitude(driver.getCurrentLatitude())

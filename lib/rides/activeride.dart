@@ -7,14 +7,17 @@ import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
 import 'package:metersay_app/rides/ridecompleted.dart';
 import 'package:metersay_app/sliders/customermenu.dart';
+import 'package:metersay_app/services/active_ride_manager.dart';
 import 'package:metersay_app/services/location_service.dart';
 import 'package:metersay_app/services/ride_service.dart';
+import 'package:metersay_app/widgets/profile_avatar.dart';
 
 class ActiveRideScreen extends StatefulWidget {
   final int? rideId;
   final int? driverId;
   final String? driverName;
   final String? driverPhoneNumber;
+  final String? driverPhotoUrl;
   final String? autoNumber;
   final String? autoModel;
   final double? driverLatitude;
@@ -32,6 +35,7 @@ class ActiveRideScreen extends StatefulWidget {
     this.driverId,
     this.driverName,
     this.driverPhoneNumber,
+    this.driverPhotoUrl,
     this.autoNumber,
     this.autoModel,
     this.driverLatitude,
@@ -66,6 +70,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
   String? _autoNumber;
   String? _autoModel;
   String? _driverPhoneNumber;
+  String? _driverPhotoUrl;
   String? _pickupAddress;
   double? _pickupLat;
   double? _pickupLng;
@@ -87,6 +92,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
     _autoNumber = widget.autoNumber;
     _autoModel = widget.autoModel;
     _driverPhoneNumber = widget.driverPhoneNumber;
+    _driverPhotoUrl = widget.driverPhotoUrl;
     _pickupAddress = widget.pickupAddress;
     _pickupLat = widget.pickupLatitude;
     _pickupLng = widget.pickupLongitude;
@@ -99,6 +105,11 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
     _loadMarkerIcons();
     _fetchDrivingRoute();
     _calculateDistanceAndEta();
+    ActiveRideManager.instance.registerActiveScreen(
+      stage: ActiveRideStage.started,
+      rideId: _rideId,
+      initialStatus: 'RIDE_STARTED',
+    );
     _fetchActiveRideDetails();
     _startStatusPolling();
   }
@@ -150,6 +161,10 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
   @override
   void dispose() {
     _pollingTimer?.cancel();
+    ActiveRideManager.instance.unregisterActiveScreen(
+      ActiveRideStage.started,
+      _rideId,
+    );
     super.dispose();
   }
 
@@ -188,6 +203,9 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
 
     if (response['success'] == true && response['data'] != null) {
       final data = response['data'];
+      if (data is Map<String, dynamic>) {
+        ActiveRideManager.instance.onRideDataUpdated(data);
+      }
       setState(() {
         final rawRideId = data['rideId'] ?? data['id'] ?? data['bookingId'];
         if (rawRideId != null) {
@@ -201,12 +219,17 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
         _autoNumber ??= data['autoNumber'];
         _autoModel ??= data['autoModel'];
         _driverPhoneNumber ??= data['driverPhoneNumber'];
+        final String? fetchedPhoto = (data['driverPhotoUrl'] ?? data['driverPhoto'])?.toString().trim();
+        if (fetchedPhoto != null && fetchedPhoto.isNotEmpty && fetchedPhoto != 'null') {
+          _driverPhotoUrl = fetchedPhoto;
+        }
         _pickupAddress ??= data['pickupAddress'];
         _pickupLat ??= (data['pickupLatitude'] as num?)?.toDouble();
         _pickupLng ??= (data['pickupLongitude'] as num?)?.toDouble();
         _dropAddress ??= data['dropAddress'];
         _dropLat ??= (data['dropLatitude'] as num?)?.toDouble();
         _dropLng ??= (data['dropLongitude'] as num?)?.toDouble();
+
         if (data['driverLatitude'] != null && data['driverLongitude'] != null) {
           _currentAutoLat = (data['driverLatitude'] as num).toDouble();
           _currentAutoLng = (data['driverLongitude'] as num).toDouble();
@@ -220,6 +243,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
     if (_hasNavigatedToCompleted) return;
     _hasNavigatedToCompleted = true;
     _pollingTimer?.cancel();
+    ActiveRideManager.instance.clearActiveRide();
 
     if (data != null) {
       final rawRideId = data['rideId'] ?? data['id'] ?? data['bookingId'];
@@ -315,6 +339,9 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
 
       if (response['success'] == true && response['data'] != null) {
         final data = response['data'];
+        if (data is Map<String, dynamic>) {
+          ActiveRideManager.instance.onRideDataUpdated(data);
+        }
         final String rawStatus = (data['status'] ?? data['rideStatus'] ?? '').toString();
         final String normalizedStatus = rawStatus.toUpperCase().trim();
         debugPrint('[ActiveRide] Polling status: $normalizedStatus | rideId: $_rideId | driverId: $_driverId');
@@ -326,6 +353,16 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
         final rawDriverId = data['driverId'] ?? data['driver']?['id'] ?? data['driver']?['driverId'];
         if (rawDriverId != null) {
           _driverId = rawDriverId is int ? rawDriverId : int.tryParse(rawDriverId.toString());
+        }
+
+        final String? polledPhoto = (data['driverPhotoUrl'] ?? data['driverPhoto'])?.toString().trim();
+        if (polledPhoto != null &&
+            polledPhoto.isNotEmpty &&
+            polledPhoto != 'null' &&
+            _driverPhotoUrl != polledPhoto) {
+          setState(() {
+            _driverPhotoUrl = polledPhoto;
+          });
         }
 
         if (data['driverLatitude'] != null && data['driverLongitude'] != null) {
@@ -344,6 +381,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
           _navigateToCompletedScreen(data);
         } else if (normalizedStatus == 'CANCELLED') {
           _pollingTimer?.cancel();
+          await ActiveRideManager.instance.clearActiveRide();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -380,7 +418,19 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
         ? 480.0
         : screenWidth;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (isMenuOpen) {
+          setState(() {
+            isMenuOpen = false;
+          });
+        } else {
+          ActiveRideManager.instance.minimizeApp();
+        }
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Color(0xFF808080),
         statusBarIconBrightness: Brightness.dark,
@@ -661,31 +711,36 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                                     children: [
 
                                       // ============================================
-                                      // CUSTOMER PHOTO
+                                      // DRIVER PHOTO
                                       // ============================================
 
-                                      SizedBox(
-                                        width: isDesktop
-                                            ? 75
-                                            : isTablet
-                                            ? 70
-                                            : screenWidth * 0.16,
-
-                                        height: isDesktop
-                                            ? 65
-                                            : isTablet
-                                            ? 60
-                                            : screenWidth * 0.14,
-
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(4),
-
-                                          child: Image.asset(
-                                            'assets/Avatar.png',
-
-                                            fit: BoxFit.cover,
-                                          ),
-                                        ),
+                                      Builder(
+                                        builder: (context) {
+                                          final double photoWidth = isDesktop
+                                              ? 75
+                                              : isTablet
+                                              ? 70
+                                              : screenWidth * 0.16;
+                                          final double photoHeight = isDesktop
+                                              ? 65
+                                              : isTablet
+                                              ? 60
+                                              : screenWidth * 0.14;
+                                          return ProfileAvatar(
+                                            photoUrl: _driverPhotoUrl,
+                                            width: photoWidth,
+                                            height: photoHeight,
+                                            isCircle: false,
+                                            borderRadius: BorderRadius.circular(4),
+                                            backgroundColor: Colors.white,
+                                            placeholder: Image.asset(
+                                              'assets/Avatar.png',
+                                              width: photoWidth,
+                                              height: photoHeight,
+                                              fit: BoxFit.cover,
+                                            ),
+                                          );
+                                        },
                                       ),
 
                                       // ============================================
@@ -1134,6 +1189,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                 },
               ),
         ],
+      ),
       ),
       ),
     );

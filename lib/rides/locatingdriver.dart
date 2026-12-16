@@ -4,6 +4,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
 import 'package:metersay_app/rides/rideraccepted.dart';
+import 'package:metersay_app/services/active_ride_manager.dart';
 import 'package:metersay_app/services/location_service.dart';
 import 'package:metersay_app/services/ride_service.dart';
 
@@ -81,6 +82,13 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
     )..repeat(reverse: true);
 
     _loadMarkerIcons();
+    if (_rideId != null) {
+      ActiveRideManager.instance.registerActiveScreen(
+        stage: ActiveRideStage.searching,
+        rideId: _rideId,
+        initialStatus: 'SEARCHING_DRIVER',
+      );
+    }
     _initRideAndStartPolling();
   }
 
@@ -99,6 +107,10 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
     _pollingTimer?.cancel();
     _clockTimer?.cancel();
     _progressController.dispose();
+    ActiveRideManager.instance.unregisterActiveScreen(
+      ActiveRideStage.searching,
+      _rideId,
+    );
     super.dispose();
   }
 
@@ -108,6 +120,9 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
       final active = await _rideService.getActiveRide();
       if (active['success'] == true && active['hasActiveRide'] == true) {
         final data = active['data'];
+        if (data is Map<String, dynamic>) {
+          ActiveRideManager.instance.onRideDataUpdated(data);
+        }
         if (mounted) {
           setState(() {
             _rideId = data['rideId'];
@@ -121,6 +136,13 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
               _searchRadiusMeters = (data['searchRadiusMeters'] as num).toDouble();
             }
           });
+          if (_rideId != null) {
+            ActiveRideManager.instance.registerActiveScreen(
+              stage: ActiveRideStage.searching,
+              rideId: _rideId,
+              initialStatus: data['status']?.toString() ?? 'SEARCHING_DRIVER',
+            );
+          }
         }
       }
     }
@@ -163,6 +185,9 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
 
       if (response['success'] == true) {
         final data = response['data'] ?? {};
+        if (data is Map<String, dynamic>) {
+          ActiveRideManager.instance.onRideDataUpdated(data);
+        }
         final String? status = data['status'];
 
         final double? backendRadius = (data['searchRadiusMeters'] as num?)?.toDouble();
@@ -224,6 +249,7 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
                 driverId: resolvedDriverId,
                 driverName: data['driverName'],
                 driverPhoneNumber: data['driverPhoneNumber'],
+                driverPhotoUrl: data['driverPhotoUrl']?.toString(),
                 autoNumber: data['autoNumber'],
                 autoModel: data['autoModel'],
                 otp: (status == 'DRIVER_ARRIVED') ? data['otp']?.toString() : null,
@@ -241,6 +267,8 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
         } else if (status == 'CANCELLED') {
           _pollingTimer?.cancel();
           _clockTimer?.cancel();
+          await ActiveRideManager.instance.clearActiveRide();
+          if (!mounted) return;
           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(builder: (context) => const MappingScreen()),
@@ -318,6 +346,8 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
     }
 
     if (!mounted) return;
+    await ActiveRideManager.instance.clearActiveRide();
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -347,7 +377,17 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
             ? 480
             : screenWidth;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_rideId != null || _isSearching) {
+          ActiveRideManager.instance.minimizeApp();
+        } else {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Stack(
@@ -400,6 +440,7 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -473,7 +514,11 @@ class _LocatingDriverScreenState extends State<LocatingDriverScreen>
               padding: EdgeInsets.only(left: isDesktop ? 25 : 20),
               child: IconButton(
                 onPressed: () {
-                  Navigator.pop(context);
+                  if (_rideId != null || _isSearching) {
+                    ActiveRideManager.instance.minimizeApp();
+                  } else {
+                    Navigator.pop(context);
+                  }
                 },
                 padding: EdgeInsets.zero,
                 icon: Icon(

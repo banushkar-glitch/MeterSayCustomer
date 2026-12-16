@@ -254,6 +254,17 @@ class LocationService {
     return _destinationMarkerIcon!;
   }
 
+  /// Check whether location permission is currently granted without prompting
+  static Future<bool> hasLocationPermission() async {
+    try {
+      final permission = await Geolocator.checkPermission();
+      return permission == LocationPermission.always ||
+          permission == LocationPermission.whileInUse;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Fetch user's current GPS location with permission checks
   static Future<LatLng> getCurrentLocation() async {
     try {

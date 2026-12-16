@@ -1,13 +1,17 @@
 package com.metersay.metersay_backend.controller;
 
 import com.metersay.metersay_backend.dto.RideDetailsResponse;
+import com.metersay.metersay_backend.dto.UserProfileResponse;
 import com.metersay.metersay_backend.model.Ride;
 import com.metersay.metersay_backend.model.RideStatus;
 import com.metersay.metersay_backend.repository.RideRepository;
 import com.metersay.metersay_backend.service.RideService;
+import com.metersay.metersay_backend.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.List;
@@ -21,6 +25,7 @@ public class AdminRideController {
 
     private final RideRepository rideRepository;
     private final RideService rideService;
+    private final UserService userService;
 
     /**
      * Get all rides in the database with optional status filter (e.g. status=CANCELLED)
@@ -65,6 +70,14 @@ public class AdminRideController {
         stats.put("inProgressRides", rideRepository.countByStatus(RideStatus.RIDE_STARTED));
 
         return ResponseEntity.ok(stats);
+    }
+
+    @PostMapping(value = "/drivers/{driverId}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UserProfileResponse> uploadDriverPhoto(
+            @PathVariable Long driverId,
+            @RequestParam("file") MultipartFile file) {
+        UserProfileResponse updated = userService.uploadDriverProfilePhoto(driverId, file);
+        return ResponseEntity.ok(updated);
     }
 }
 

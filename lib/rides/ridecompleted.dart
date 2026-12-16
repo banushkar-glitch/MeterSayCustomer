@@ -5,6 +5,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
 import 'package:metersay_app/rides/ridereview.dart';
+import 'package:metersay_app/services/active_ride_manager.dart';
 import 'package:metersay_app/services/location_service.dart';
 import 'package:metersay_app/services/ride_service.dart';
 
@@ -65,6 +66,7 @@ class _RideCompletedScreenState
   void initState() {
     super.initState();
     debugPrint('[RideCompleted] Opened with rideId: ${widget.rideId}, driverId: ${widget.driverId}');
+    ActiveRideManager.instance.clearActiveRide();
     _loadMarkerIcons();
     _fetchRoute();
   }

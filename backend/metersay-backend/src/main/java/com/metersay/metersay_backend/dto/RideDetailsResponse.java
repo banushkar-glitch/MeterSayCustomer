@@ -28,6 +28,7 @@ public class RideDetailsResponse {
     private Long driverId;
     private String driverName;
     private String driverPhoneNumber;
+    private String driverPhotoUrl;
     private String autoNumber;
     private String autoModel;
     private Double driverLatitude;

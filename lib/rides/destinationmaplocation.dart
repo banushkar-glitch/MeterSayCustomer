@@ -3,6 +3,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/bookride.dart';
 import 'package:metersay_app/services/location_service.dart';
+import 'package:metersay_app/services/location_history_service.dart';
 
 class DestinationMapScreen extends StatefulWidget {
   final String? pickupAddress;
@@ -539,6 +540,19 @@ class _DestinationMapScreenState
                                         // destinationAddress
                                         //
                                         // ==================================================
+                                        final double resolvedDropLat =
+                                            destinationLatitude ?? currentCenter.latitude;
+                                        final double resolvedDropLng =
+                                            destinationLongitude ?? currentCenter.longitude;
+                                        LocationHistoryService().saveLocation(
+                                          type: LocationHistoryType.drop,
+                                          locationName: LocationHistoryService.deriveLocationName(
+                                            destinationAddress,
+                                          ),
+                                          address: destinationAddress,
+                                          latitude: resolvedDropLat,
+                                          longitude: resolvedDropLng,
+                                        );
                                         Navigator.pushReplacement(
                                           context,
                                           MaterialPageRoute(
@@ -547,8 +561,8 @@ class _DestinationMapScreenState
                                               pickupLatitude: widget.pickupLatitude,
                                               pickupLongitude: widget.pickupLongitude,
                                               destinationAddress: destinationAddress,
-                                              destinationLatitude: destinationLatitude ?? currentCenter.latitude,
-                                              destinationLongitude: destinationLongitude ?? currentCenter.longitude,
+                                              destinationLatitude: resolvedDropLat,
+                                              destinationLongitude: resolvedDropLng,
                                             ),
                                           ),
                                         );

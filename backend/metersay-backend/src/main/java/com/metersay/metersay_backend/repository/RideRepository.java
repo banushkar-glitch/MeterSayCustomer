@@ -13,6 +13,8 @@ import java.util.Optional;
 public interface RideRepository extends JpaRepository<Ride, Long> {
     List<Ride> findByCustomerOrderByCreatedAtDesc(User customer);
 
+    List<Ride> findByCustomerAndStatusOrderByCompletedAtDescCreatedAtDesc(User customer, RideStatus status);
+
     Optional<Ride> findFirstByCustomerAndStatusInOrderByCreatedAtDesc(User customer, List<RideStatus> statuses);
 
     Optional<Ride> findByIdAndCustomer(Long id, User customer);

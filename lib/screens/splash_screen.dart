@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'createaccount_screen.dart';
 import '../rides/mapscreen.dart';
+import '../services/active_ride_manager.dart';
 import '../services/auth_service.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -12,36 +13,62 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  Timer? _startupTimer;
 
   @override
   void initState() {
     super.initState();
+    _scheduleStartupNavigation();
+  }
+
+  Future<void> _scheduleStartupNavigation() async {
+    final bool launchedFromNotification =
+        await ActiveRideManager.instance.wasLaunchedFromNotification();
+    if (!mounted) return;
+
+    if (launchedFromNotification) {
+      await _navigateAfterSplash();
+      return;
+    }
 
     // Check login session after 4 seconds
-    Timer(const Duration(seconds: 4), () async {
+    _startupTimer = Timer(const Duration(seconds: 4), _navigateAfterSplash);
+  }
+
+  Future<void> _navigateAfterSplash() async {
+    if (!mounted) return;
+
+    final bool loggedIn = await AuthService().isLoggedIn();
+
+    if (!mounted) return;
+
+    if (loggedIn) {
+      await AuthService().fetchProfile().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () => {'success': false},
+      );
       if (!mounted) return;
-
-      final bool loggedIn = await AuthService().isLoggedIn();
-
+      final Widget? activeRideScreen =
+          await ActiveRideManager.instance.resolveScreenAfterAuth();
       if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => activeRideScreen ?? const MappingScreen(),
+        ),
+      );
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      );
+    }
+  }
 
-      if (loggedIn) {
-        await AuthService().fetchProfile().timeout(
-          const Duration(seconds: 3),
-          onTimeout: () => {'success': false},
-        );
-        if (!mounted) return;
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MappingScreen()),
-        );
-      } else {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
-      }
-    });
+  @override
+  void dispose() {
+    _startupTimer?.cancel();
+    super.dispose();
   }
 
   @override

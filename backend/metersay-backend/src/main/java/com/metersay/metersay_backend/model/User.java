@@ -52,6 +52,9 @@ public class User {
     @Builder.Default
     private String preferredLanguage = "en";
 
+    @Column(name = "profile_photo_url", length = 500)
+    private String profilePhotoUrl;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

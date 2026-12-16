@@ -3,9 +3,11 @@ package com.metersay.metersay_backend.controller;
 import com.metersay.metersay_backend.dto.UserProfileResponse;
 import com.metersay.metersay_backend.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -21,6 +23,15 @@ public class CustomerController {
         String phoneNumber = authentication.getName();
         UserProfileResponse profile = userService.getProfile(phoneNumber);
         return ResponseEntity.ok(profile);
+    }
+
+    @PostMapping(value = "/profile/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UserProfileResponse> uploadProfilePhoto(
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) {
+        String phoneNumber = authentication.getName();
+        UserProfileResponse updated = userService.uploadCustomerProfilePhoto(phoneNumber, file);
+        return ResponseEntity.ok(updated);
     }
 
     @PostMapping("/change-password")

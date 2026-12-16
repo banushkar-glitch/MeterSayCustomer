@@ -5,17 +5,22 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/activeride.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
+import 'package:metersay_app/rides/ride_chat_screen.dart';
 import 'package:metersay_app/rides/ridecompleted.dart';
 import 'package:metersay_app/sliders/customermenu.dart';
 import 'package:metersay_app/sliders/rejectslider.dart';
+import 'package:metersay_app/services/active_ride_manager.dart';
 import 'package:metersay_app/services/location_service.dart';
 import 'package:metersay_app/services/ride_service.dart';
+import 'package:metersay_app/widgets/profile_avatar.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class RiderAccepted extends StatefulWidget {
   final int? rideId;
   final int? driverId;
   final String? driverName;
   final String? driverPhoneNumber;
+  final String? driverPhotoUrl;
   final String? autoNumber;
   final String? autoModel;
   final double? driverLatitude;
@@ -34,6 +39,7 @@ class RiderAccepted extends StatefulWidget {
     this.driverId,
     this.driverName,
     this.driverPhoneNumber,
+    this.driverPhotoUrl,
     this.autoNumber,
     this.autoModel,
     this.driverLatitude,
@@ -70,17 +76,34 @@ class _RiderAcceptedState extends State<RiderAccepted> {
   double? _driverLat;
   double? _driverLng;
   int? _driverId;
+  String? _driverName;
+  String? _driverPhoneNumber;
+  String? _driverPhotoUrl;
 
   @override
   void initState() {
     super.initState();
     _driverId = widget.driverId;
+    _driverName = widget.driverName;
+    _driverPhoneNumber = widget.driverPhoneNumber;
     _driverLat = widget.driverLatitude;
     _driverLng = widget.driverLongitude;
+    _driverPhotoUrl = widget.driverPhotoUrl;
     // OTP will only be populated dynamically when driver arrives
     _currentOtp = widget.otp;
+    if (_currentOtp != null && _currentOtp!.trim().isNotEmpty) {
+      _isDriverArrived = true;
+      _arrivalBannerText = 'Driver has arrived at pickup!';
+    }
+    ActiveRideManager.instance.registerActiveScreen(
+      stage: ActiveRideStage.accepted,
+      rideId: widget.rideId,
+      initialStatus: _isDriverArrived ? 'DRIVER_ARRIVED' : 'DRIVER_ASSIGNED',
+      otp: _currentOtp,
+    );
     _loadMarkerIcons();
     _fetchRoute();
+    _pollArrivalStatus();
     _startArrivalPolling();
   }
 
@@ -121,6 +144,14 @@ class _RiderAcceptedState extends State<RiderAccepted> {
       final double minLng = min(curDriverLng, widget.pickupLongitude!);
       final double maxLng = max(curDriverLng, widget.pickupLongitude!);
 
+      if ((maxLat - minLat).abs() < 0.0002 &&
+          (maxLng - minLng).abs() < 0.0002) {
+        _googleMapController!.animateCamera(
+          CameraUpdate.newLatLngZoom(LatLng(curDriverLat, curDriverLng), 16.0),
+        );
+        return;
+      }
+
       _googleMapController!.animateCamera(
         CameraUpdate.newLatLngBounds(
           LatLngBounds(
@@ -136,11 +167,20 @@ class _RiderAcceptedState extends State<RiderAccepted> {
   @override
   void dispose() {
     _pollingTimer?.cancel();
+    ActiveRideManager.instance.unregisterActiveScreen(
+      ActiveRideStage.accepted,
+      widget.rideId,
+    );
     super.dispose();
   }
 
   void _startArrivalPolling() {
     _pollingTimer = Timer.periodic(const Duration(seconds: 3), (timer) async {
+      await _pollArrivalStatus();
+    });
+  }
+
+  Future<void> _pollArrivalStatus() async {
       if (!mounted) return;
 
       Map<String, dynamic> response;
@@ -154,7 +194,34 @@ class _RiderAcceptedState extends State<RiderAccepted> {
 
       if (response['success'] == true) {
         final data = response['data'] ?? {};
+        if (data is Map<String, dynamic>) {
+          ActiveRideManager.instance.onRideDataUpdated(data);
+        }
         final String? status = data['status'];
+
+        final String? latestDriverName = data['driverName']?.toString().trim();
+        final String? latestDriverPhone = data['driverPhoneNumber']?.toString().trim();
+        final String? latestDriverPhoto = (data['driverPhotoUrl'] ?? data['driverPhoto'])?.toString().trim();
+        if ((latestDriverName != null && latestDriverName.isNotEmpty && _driverName != latestDriverName) ||
+            (latestDriverPhone != null && latestDriverPhone.isNotEmpty && _driverPhoneNumber != latestDriverPhone) ||
+            (latestDriverPhoto != null &&
+                latestDriverPhoto.isNotEmpty &&
+                latestDriverPhoto != 'null' &&
+                _driverPhotoUrl != latestDriverPhoto)) {
+          setState(() {
+            if (latestDriverName != null && latestDriverName.isNotEmpty) {
+              _driverName = latestDriverName;
+            }
+            if (latestDriverPhone != null && latestDriverPhone.isNotEmpty) {
+              _driverPhoneNumber = latestDriverPhone;
+            }
+            if (latestDriverPhoto != null &&
+                latestDriverPhoto.isNotEmpty &&
+                latestDriverPhoto != 'null') {
+              _driverPhotoUrl = latestDriverPhoto;
+            }
+          });
+        }
 
         // Live driver coordinates update
         if (data['driverLatitude'] != null && data['driverLongitude'] != null) {
@@ -219,6 +286,7 @@ class _RiderAcceptedState extends State<RiderAccepted> {
                 driverId: _driverId ?? widget.driverId,
                 driverName: widget.driverName,
                 driverPhoneNumber: widget.driverPhoneNumber,
+                driverPhotoUrl: _driverPhotoUrl ?? widget.driverPhotoUrl,
                 autoNumber: widget.autoNumber,
                 autoModel: widget.autoModel,
                 driverLatitude: _driverLat ?? widget.driverLatitude,
@@ -234,6 +302,8 @@ class _RiderAcceptedState extends State<RiderAccepted> {
           );
         } else if (status == 'COMPLETED' || status == 'RIDE_COMPLETED' || status == 'completed') {
           _pollingTimer?.cancel();
+          await ActiveRideManager.instance.clearActiveRide();
+          if (!mounted) return;
           final rawDriverId = data['driverId'] ?? data['driver']?['id'] ?? data['driver']?['driverId'];
           if (rawDriverId != null) {
             _driverId = rawDriverId is int ? rawDriverId : int.tryParse(rawDriverId.toString());
@@ -257,6 +327,7 @@ class _RiderAcceptedState extends State<RiderAccepted> {
           );
         } else if (status == 'CANCELLED' || status == 'cancelled') {
           _pollingTimer?.cancel();
+          await ActiveRideManager.instance.clearActiveRide();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -271,14 +342,118 @@ class _RiderAcceptedState extends State<RiderAccepted> {
           );
         }
       }
-    });
   }
 
 
 
+  Future<void> _openDriverChat() async {
+    int? targetRideId = widget.rideId;
+    if (targetRideId == null) {
+      final active = await _rideService.getActiveRide();
+      if (!mounted) return;
+      if (active['success'] == true && active['hasActiveRide'] == true) {
+        final data = active['data'];
+        if (data is Map) {
+          targetRideId = ActiveRideManager.parseInt(data['rideId'] ?? data['id']);
+        }
+      }
+    }
+
+    if (!mounted) return;
+    if (targetRideId == null || targetRideId <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('Chat is unavailable for this ride.')),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => RideChatScreen(
+          rideId: targetRideId!,
+          driverName: _driverName ?? widget.driverName,
+          driverPhotoUrl: _driverPhotoUrl ?? widget.driverPhotoUrl,
+          autoNumber: widget.autoNumber,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _callDriver() async {
+    String? phone = (_driverPhoneNumber ?? widget.driverPhoneNumber)?.trim();
+    if (phone == null || phone.isEmpty) {
+      final Map<String, dynamic> detailsResp = widget.rideId != null
+          ? await _rideService.getRideDetails(widget.rideId!)
+          : await _rideService.getActiveRide();
+      if (!mounted) return;
+      if (detailsResp['success'] == true && detailsResp['data'] is Map) {
+        final data = detailsResp['data'] as Map;
+        final fetched = data['driverPhoneNumber']?.toString().trim();
+        if (fetched != null && fetched.isNotEmpty) {
+          setState(() {
+            _driverPhoneNumber = fetched;
+          });
+          phone = fetched;
+        }
+      }
+    }
+
+    if (!mounted) return;
+    if (phone == null || phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('Driver phone number is not available.')),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
+    }
+
+    final cleaned = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (cleaned.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('Driver phone number is not available.')),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
+    }
+
+    final Uri dialUri = Uri(scheme: 'tel', path: cleaned);
+    final bool launched = await launchUrl(
+      dialUri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('Unable to open phone dialer.')),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (isMenuOpen) {
+          setState(() {
+            isMenuOpen = false;
+          });
+        } else {
+          ActiveRideManager.instance.minimizeApp();
+        }
+      },
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         top: true,
@@ -472,13 +647,16 @@ class _RiderAcceptedState extends State<RiderAccepted> {
                       child: _RideDetailsSheet(
                         screenWidth: screenWidth,
                         screenHeight: screenHeight,
-                        driverName: widget.driverName,
+                        driverName: _driverName ?? widget.driverName,
                         autoNumber: widget.autoNumber,
                         autoModel: widget.autoModel,
-                        driverPhoneNumber: widget.driverPhoneNumber,
+                        driverPhoneNumber: _driverPhoneNumber ?? widget.driverPhoneNumber,
+                        driverPhotoUrl: _driverPhotoUrl,
                         otp: _currentOtp,
                         arrivalMessage: _arrivalBannerText,
                         isDriverArrived: _isDriverArrived,
+                        onMessageTap: _openDriverChat,
+                        onCallTap: _callDriver,
                       ),
                     ),
                   ),
@@ -518,6 +696,7 @@ class _RiderAcceptedState extends State<RiderAccepted> {
           },
         ),
       ),
+      ),
     );
   }
 }
@@ -529,9 +708,12 @@ class _RideDetailsSheet extends StatelessWidget {
   final String? autoNumber;
   final String? autoModel;
   final String? driverPhoneNumber;
+  final String? driverPhotoUrl;
   final String? otp;
   final String arrivalMessage;
   final bool isDriverArrived;
+  final VoidCallback? onMessageTap;
+  final VoidCallback? onCallTap;
 
   const _RideDetailsSheet({
     required this.screenWidth,
@@ -540,9 +722,12 @@ class _RideDetailsSheet extends StatelessWidget {
     this.autoNumber,
     this.autoModel,
     this.driverPhoneNumber,
+    this.driverPhotoUrl,
     this.otp,
     required this.arrivalMessage,
     required this.isDriverArrived,
+    this.onMessageTap,
+    this.onCallTap,
   });
 
   @override
@@ -689,6 +874,9 @@ class _RideDetailsSheet extends StatelessWidget {
                 autoNumber: autoNumber ?? 'MH 12 AA 1234',
                 autoModel: autoModel ?? 'Auto Rickshaw',
                 driverPhoneNumber: driverPhoneNumber,
+                driverPhotoUrl: driverPhotoUrl,
+                onMessageTap: onMessageTap,
+                onCallTap: onCallTap,
               ),
             ],
           ),
@@ -755,6 +943,9 @@ class _DriverCard extends StatelessWidget {
   final String autoNumber;
   final String autoModel;
   final String? driverPhoneNumber;
+  final String? driverPhotoUrl;
+  final VoidCallback? onMessageTap;
+  final VoidCallback? onCallTap;
 
   const _DriverCard({
     required this.screenWidth,
@@ -763,6 +954,9 @@ class _DriverCard extends StatelessWidget {
     required this.autoNumber,
     required this.autoModel,
     this.driverPhoneNumber,
+    this.driverPhotoUrl,
+    this.onMessageTap,
+    this.onCallTap,
   });
 
   @override
@@ -817,24 +1011,19 @@ class _DriverCard extends StatelessWidget {
             children: [
 
               // Driver photo
-              SizedBox(
+              ProfileAvatar(
+                photoUrl: driverPhotoUrl,
                 width: isDesktop ? 55 : 48,
                 height: isDesktop ? 55 : 48,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: Image.asset(
-                    'assets/driver.png',
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) {
-                      return Container(
-                        color: Colors.white,
-                        child: Icon(
-                          Icons.person,
-                          size: 28,
-                          color: Colors.grey,
-                        ),
-                      );
-                    },
+                isCircle: false,
+                borderRadius: BorderRadius.circular(4),
+                backgroundColor: Colors.white,
+                placeholder: Container(
+                  color: Colors.white,
+                  child: const Icon(
+                    Icons.person,
+                    size: 28,
+                    color: Colors.grey,
                   ),
                 ),
               ),
@@ -872,6 +1061,19 @@ class _DriverCard extends StatelessWidget {
                           fontSize: isDesktop ? 18 : 17,
                         ),
                       ),
+
+                      const SizedBox(height: 2),
+
+                      Text(
+                        context.tr('Vehicle Model : {model}', params: {'model': autoModel}),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Inria Serif',
+                          fontSize: isDesktop ? 16 : 15,
+                          color: Colors.black87,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -893,6 +1095,7 @@ class _DriverCard extends StatelessWidget {
                   text: context.tr('Message'),
                   icon: Icons.chat_bubble_outline,
                   screenWidth: screenWidth,
+                  onPressed: onMessageTap,
                 ),
               ),
 
@@ -903,6 +1106,7 @@ class _DriverCard extends StatelessWidget {
                   text: context.tr('Call'),
                   icon: Icons.phone,
                   screenWidth: screenWidth,
+                  onPressed: onCallTap,
                 ),
               ),
             ],
@@ -917,11 +1121,13 @@ class _ActionButton extends StatelessWidget {
   final String text;
   final IconData icon;
   final double screenWidth;
+  final VoidCallback? onPressed;
 
   const _ActionButton({
     required this.text,
     required this.icon,
     required this.screenWidth,
+    this.onPressed,
   });
 
   @override
@@ -930,13 +1136,7 @@ class _ActionButton extends StatelessWidget {
       height: (screenWidth * 0.105).clamp(42.0, 55.0),
 
       child: ElevatedButton.icon(
-        onPressed: () {
-          // ==========================================================
-          // TODO:
-          // Message → open chat screen later
-          // Call → initiate driver call later
-          // ==========================================================
-        },
+        onPressed: onPressed,
 
         icon: Icon(
           icon,

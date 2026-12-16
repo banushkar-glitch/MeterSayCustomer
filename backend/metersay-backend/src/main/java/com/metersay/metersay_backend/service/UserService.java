@@ -2,27 +2,45 @@ package com.metersay.metersay_backend.service;
 
 import com.metersay.metersay_backend.dto.UserProfileResponse;
 import com.metersay.metersay_backend.exception.BadRequestException;
+import com.metersay.metersay_backend.exception.ResourceNotFoundException;
 import com.metersay.metersay_backend.model.Ride;
 import com.metersay.metersay_backend.model.RideStatus;
+import com.metersay.metersay_backend.model.Role;
 import com.metersay.metersay_backend.model.User;
 import com.metersay.metersay_backend.repository.RideRepository;
 import com.metersay.metersay_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
 
+    private static final long MAX_PHOTO_SIZE_BYTES = 5L * 1024L * 1024L;
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp");
+    private static final String PROFILE_PHOTOS_PREFIX = "/uploads/profile-photos/";
+
     private final UserRepository userRepository;
     private final RideRepository rideRepository;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.upload.dir:D:/MeterSayCustomer/uploads}")
+    private String uploadDir;
 
     public static String normalizeLanguageCode(String language) {
         if (language == null) {
@@ -42,12 +60,92 @@ public class UserService {
         User user = userRepository.findByPhoneNumber(phoneNumber)
                 .orElseThrow(() -> new UsernameNotFoundException("Customer not found with phone: " + phoneNumber));
 
+        return toProfileResponse(user);
+    }
+
+    public UserProfileResponse uploadCustomerProfilePhoto(String phoneNumber, MultipartFile file) {
+        User user = userRepository.findByPhoneNumber(phoneNumber)
+                .orElseThrow(() -> new UsernameNotFoundException("Customer not found with phone: " + phoneNumber));
+        return saveUserProfilePhoto(user, file);
+    }
+
+    public UserProfileResponse uploadDriverProfilePhoto(Long driverId, MultipartFile file) {
+        User driver = userRepository.findById(driverId)
+                .orElseThrow(() -> new ResourceNotFoundException("Driver not found with id: " + driverId));
+        if (driver.getRole() != Role.DRIVER) {
+            throw new BadRequestException("User with id " + driverId + " is not a DRIVER");
+        }
+        return saveUserProfilePhoto(driver, file);
+    }
+
+    private UserProfileResponse saveUserProfilePhoto(User user, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("Profile photo file is required");
+        }
+        if (file.getSize() > MAX_PHOTO_SIZE_BYTES) {
+            throw new BadRequestException("Profile photo size must be 5 MB or less");
+        }
+
+        String extension = resolveImageExtension(file);
+        Path photoDir = Paths.get(uploadDir, "profile-photos").toAbsolutePath().normalize();
+        String filename = "user_" + user.getId() + "_" + UUID.randomUUID() + "." + extension;
+        Path targetPath = photoDir.resolve(filename).normalize();
+
+        try {
+            Files.createDirectories(photoDir);
+            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to store profile photo", e);
+        }
+
+        deleteOldLocalPhoto(user.getProfilePhotoUrl(), photoDir);
+
+        user.setProfilePhotoUrl(PROFILE_PHOTOS_PREFIX + filename);
+        User savedUser = userRepository.save(user);
+        return toProfileResponse(savedUser);
+    }
+
+    private String resolveImageExtension(MultipartFile file) {
+        String originalFilename = file.getOriginalFilename();
+        String ext = "";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            ext = originalFilename.substring(originalFilename.lastIndexOf('.') + 1).trim().toLowerCase();
+        }
+        if (ALLOWED_EXTENSIONS.contains(ext)) {
+            return ext;
+        }
+
+        String contentType = file.getContentType() != null ? file.getContentType().trim().toLowerCase() : "";
+        return switch (contentType) {
+            case "image/jpeg", "image/jpg" -> "jpg";
+            case "image/png" -> "png";
+            case "image/webp" -> "webp";
+            default -> throw new BadRequestException("Only JPG, JPEG, PNG, and WEBP images are supported");
+        };
+    }
+
+    private void deleteOldLocalPhoto(String existingUrl, Path photoDir) {
+        if (existingUrl == null || !existingUrl.startsWith(PROFILE_PHOTOS_PREFIX)) {
+            return;
+        }
+        String oldFilename = existingUrl.substring(PROFILE_PHOTOS_PREFIX.length());
+        if (oldFilename.isBlank() || oldFilename.contains("..") || oldFilename.contains("/") || oldFilename.contains("\\")) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(photoDir.resolve(oldFilename).normalize());
+        } catch (IOException ignored) {
+        }
+    }
+
+    private UserProfileResponse toProfileResponse(User user) {
         return UserProfileResponse.builder()
                 .id(user.getId())
                 .name(user.getName())
                 .phoneNumber(user.getPhoneNumber())
                 .role(user.getRole().name())
                 .preferredLanguage(normalizeLanguageCode(user.getPreferredLanguage()))
+                .profilePhotoUrl(user.getProfilePhotoUrl())
                 .createdAt(user.getCreatedAt())
                 .build();
     }

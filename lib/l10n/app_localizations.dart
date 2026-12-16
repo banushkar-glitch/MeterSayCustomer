@@ -471,6 +471,12 @@ class AppLocalizations {
     'Fare is different from what was shown?': 'दिखाए गए किराए से अलग किराया लिया गया?',
     'Route Related Issues': 'रूट से संबंधित समस्याएँ',
     'Took a different route or route not followed?': 'अलग रास्ता अपनाया गया या सही मार्ग का पालन नहीं हुआ?',
+    'Choose from Gallery': 'गैलरी से चुनें',
+    'Take Photo': 'फ़ोटो लें',
+    'Unable to access selected image source.': 'चयनित इमेज स्रोत तक पहुँचने में असमर्थ।',
+    'Profile photo updated successfully.': 'प्रोफ़ाइल फ़ोटो सफलतापूर्वक अपडेट हो गई।',
+    'Failed to upload profile photo.': 'प्रोफ़ाइल फ़ोटो अपलोड करने में विफल।',
+    'Vehicle Model : {model}': 'वाहन मॉडल : {model}',
   };
 
   static const Map<String, String> _mr = {
@@ -908,6 +914,12 @@ class AppLocalizations {
     'Fare is different from what was shown?': 'दाखवलेल्या भाड्यापेक्षा वेगळे भाडे घेतले का?',
     'Route Related Issues': 'मार्गाशी संबंधित समस्या',
     'Took a different route or route not followed?': 'वेगळा मार्ग घेतला किंवा योग्य मार्गाचे पालन केले नाही?',
+    'Choose from Gallery': 'गॅलरीतून निवडा',
+    'Take Photo': 'फोटो काढा',
+    'Unable to access selected image source.': 'निवडलेल्या इमेज स्रोतापर्यंत पोहोचता आले नाही.',
+    'Profile photo updated successfully.': 'प्रोफाइल फोटो यशस्वीरित्या अपडेट झाला.',
+    'Failed to upload profile photo.': 'प्रोफाइल फोटो अपलोड करण्यात अयशस्वी.',
+    'Vehicle Model : {model}': 'वाहन मॉडेल : {model}',
   };
 }
 

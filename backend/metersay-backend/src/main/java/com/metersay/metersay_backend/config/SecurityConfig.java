@@ -50,7 +50,9 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/admin/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/uploads/**").permitAll()
                 .requestMatchers("/api/rides/*/verify-otp", "/api/rides/*/driver-arrived", "/api/rides/*/assign-driver", "/api/rides/*/complete-ride").permitAll()
+                .requestMatchers("/ws/chat/**").permitAll()
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated()
             );

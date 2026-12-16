@@ -17,6 +17,7 @@ public class UserProfileResponse {
     private String phoneNumber;
     private String role;
     private String preferredLanguage;
+    private String profilePhotoUrl;
     private LocalDateTime createdAt;
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:metersay_app/l10n/app_localizations.dart';
 import '/rides/mapscreen.dart';
+import '../services/active_ride_manager.dart';
 import '../services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -73,11 +74,14 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     if (result['success'] == true) {
-      // Navigate directly to MapScreen (Requirement 11)
+      final Widget? activeRideScreen =
+          await ActiveRideManager.instance.resolveScreenAfterAuth();
+      if (!mounted) return;
+      // Navigate to active ride if present, otherwise MapScreen (Requirement 11)
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
-          builder: (context) => const MappingScreen(),
+          builder: (context) => activeRideScreen ?? const MappingScreen(),
         ),
         (route) => false,
       );

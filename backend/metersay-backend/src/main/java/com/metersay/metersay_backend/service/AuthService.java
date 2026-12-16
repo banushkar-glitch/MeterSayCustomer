@@ -58,6 +58,7 @@ public class AuthService {
                 .phoneNumber(savedUser.getPhoneNumber())
                 .role(savedUser.getRole().name())
                 .preferredLanguage(UserService.normalizeLanguageCode(savedUser.getPreferredLanguage()))
+                .profilePhotoUrl(savedUser.getProfilePhotoUrl())
                 .message("Customer registered successfully")
                 .build();
     }
@@ -86,6 +87,7 @@ public class AuthService {
                 .phoneNumber(user.getPhoneNumber())
                 .role(user.getRole().name())
                 .preferredLanguage(UserService.normalizeLanguageCode(user.getPreferredLanguage()))
+                .profilePhotoUrl(user.getProfilePhotoUrl())
                 .message("Login successful")
                 .build();
     }

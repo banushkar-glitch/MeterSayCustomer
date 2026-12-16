@@ -5,6 +5,7 @@ import 'package:metersay_app/screens/settings/language_setting/languagesetting_s
 import 'package:metersay_app/screens/settings/logout/logoutsetting_screen.dart';
 import 'package:metersay_app/screens/settings/personalinfo/personalinfo_screen.dart';
 import 'package:metersay_app/screens/settings/terms%20condition/termscondition_screen.dart';
+import 'package:metersay_app/widgets/profile_avatar.dart';
 import '../services/auth_service.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -17,6 +18,9 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   String _customerName = "Customer";
   String _customerPhone = "+91XXXXXXXXXX";
+  String _customerEmail = "";
+  String? _profilePhotoUrl;
+  bool _isUploadingPhoto = false;
 
   @override
   void initState() {
@@ -31,6 +35,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() {
         _customerName = localData['name'];
         _customerPhone = localData['phoneNumber'];
+        _customerEmail = localData['email'] ?? "";
+        _profilePhotoUrl = localData['profilePhotoUrl']?.toString();
       });
     }
 
@@ -40,8 +46,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() {
         _customerName = result['data']['name'] ?? _customerName;
         _customerPhone = result['data']['phoneNumber'] ?? _customerPhone;
+        _customerEmail = result['data']['email'] ?? _customerEmail;
+        _profilePhotoUrl = result['data']['profilePhotoUrl']?.toString();
       });
     }
+  }
+
+  Future<void> _pickAndUploadPhoto() async {
+    if (_isUploadingPhoto) return;
+    await ProfilePhotoPickerHelper.pickAndUpload(
+      context: context,
+      onUploadingChanged: (uploading) {
+        if (mounted) setState(() => _isUploadingPhoto = uploading);
+      },
+      onPhotoUploaded: (url) {
+        if (mounted) setState(() => _profilePhotoUrl = url);
+      },
+    );
   }
 
   void _handleLogout() {
@@ -89,13 +110,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 20),
 
               // 👤 PROFILE IMAGE
-              const CircleAvatar(
-                radius: 55,
-                backgroundColor: Colors.white,
+              GestureDetector(
+                onTap: _pickAndUploadPhoto,
                 child: CircleAvatar(
-                  radius: 35,
-                  backgroundColor: Colors.blue,
-                  child: Icon(Icons.person, size: 40, color: Colors.white),
+                  radius: 55,
+                  backgroundColor: Colors.white,
+                  child: _isUploadingPhoto
+                      ? const CircleAvatar(
+                          radius: 35,
+                          backgroundColor: Colors.blue,
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          ),
+                        )
+                      : ValueListenableBuilder<String?>(
+                          valueListenable: AuthService.profilePhotoNotifier,
+                          builder: (context, notifiedUrl, _) {
+                            return ProfileAvatar(
+                              photoUrl: notifiedUrl ?? _profilePhotoUrl,
+                              width: 70,
+                              height: 70,
+                              backgroundColor: Colors.blue,
+                              placeholder: const CircleAvatar(
+                                radius: 35,
+                                backgroundColor: Colors.blue,
+                                child: Icon(Icons.person, size: 40, color: Colors.white),
+                              ),
+                            );
+                          },
+                        ),
                 ),
               ),
 
@@ -174,10 +222,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           children: [
 
-            _infoRow(Icons.credit_card, context.tr("DL Number"), "MH 12 XXXX XXXXXX"),
+            _infoRow(
+              Icons.email_outlined,
+              context.tr("Email"),
+              _customerEmail,
+            ),
             const Divider(),
 
-            _infoRow(Icons.directions_car, context.tr("Vehicle Number"), "MH XXXXXX"),
+            _infoRow(
+              Icons.person,
+              context.tr("Name"),
+              _customerName,
+            ),
             const Divider(),
 
             _infoRow(Icons.phone, context.tr("Phone"), _customerPhone),
@@ -223,11 +279,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               context,
               Icons.person_outline,
               context.tr("Edit Profile"),
-              onTap: () {
-                Navigator.push(
+              onTap: () async {
+                await Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => const PersonalInformationScreen()),
                 );
+                _loadProfile();
               },
             ),
 

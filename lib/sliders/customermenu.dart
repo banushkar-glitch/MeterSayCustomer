@@ -6,6 +6,7 @@ import 'package:metersay_app/screens/settings/settings_screen.dart';
 import 'package:metersay_app/services/auth_service.dart';
 import 'package:metersay_app/sliders/mytrips_screen.dart';
 import 'package:metersay_app/sliders/slidebar_screen.dart';
+import 'package:metersay_app/widgets/profile_avatar.dart';
 
 class CustomerMenuScreen extends StatefulWidget {
   final VoidCallback? onClose;
@@ -22,6 +23,7 @@ class CustomerMenuScreen extends StatefulWidget {
 class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
   String _customerName = "Customer Name";
   String _customerContact = "customer@email.com";
+  String? _profilePhotoUrl;
 
   @override
   void initState() {
@@ -31,12 +33,15 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
 
   Future<void> _loadCustomerInfo() async {
     final local = await AuthService().getCurrentUser();
-    if (mounted && local['name'] != null && local['name'].toString().isNotEmpty) {
+    if (mounted) {
       setState(() {
-        _customerName = local['name'];
+        if (local['name'] != null && local['name'].toString().isNotEmpty) {
+          _customerName = local['name'];
+        }
         if (local['phoneNumber'] != null && local['phoneNumber'].toString().isNotEmpty) {
           _customerContact = local['phoneNumber'];
         }
+        _profilePhotoUrl = local['profilePhotoUrl']?.toString();
       });
     }
 
@@ -50,6 +55,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
         if (data['phoneNumber'] != null && data['phoneNumber'].toString().isNotEmpty) {
           _customerContact = data['phoneNumber'];
         }
+        _profilePhotoUrl = data['profilePhotoUrl']?.toString();
       });
     }
   }
@@ -184,38 +190,45 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                           children: [
 
                             // =========================================
-                            // PROFILE ICON
+                            // PROFILE ICON / PHOTO
                             // =========================================
 
-                            Container(
-                              width: isDesktop
-                                  ? 90
-                                  : isTablet
-                                  ? 80
-                                  : 70,
-
-                              height: isDesktop
-                                  ? 90
-                                  : isTablet
-                                  ? 80
-                                  : 70,
-
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color(0xFFE9DDF9),
-                              ),
-
-                              child: Icon(
-                                Icons.person,
-
-                                color: const Color(0xFF51348D),
-
-                                size: isDesktop
-                                  ? 45
-                                  : isTablet
-                                  ? 40
-                                  : 35,
-                              ),
+                            Builder(
+                              builder: (context) {
+                                final double avatarSize = isDesktop
+                                    ? 90
+                                    : isTablet
+                                    ? 80
+                                    : 70;
+                                return ValueListenableBuilder<String?>(
+                                  valueListenable: AuthService.profilePhotoNotifier,
+                                  builder: (context, notifiedUrl, _) {
+                                    return ProfileAvatar(
+                                      photoUrl: notifiedUrl ?? _profilePhotoUrl,
+                                      width: avatarSize,
+                                      height: avatarSize,
+                                      backgroundColor: const Color(0xFFE9DDF9),
+                                      placeholder: Container(
+                                        width: avatarSize,
+                                        height: avatarSize,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: Color(0xFFE9DDF9),
+                                        ),
+                                        child: Icon(
+                                          Icons.person,
+                                          color: const Color(0xFF51348D),
+                                          size: isDesktop
+                                              ? 45
+                                              : isTablet
+                                              ? 40
+                                              : 35,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
                             ),
 
                             SizedBox(

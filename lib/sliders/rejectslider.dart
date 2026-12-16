@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/rides/mapscreen.dart';
+import 'package:metersay_app/services/active_ride_manager.dart';
 import 'package:metersay_app/services/ride_service.dart';
 
 class CancelRideSheet {
@@ -514,6 +515,7 @@ class _CancelRideBottomSheetState
                                 if (targetRideId != null) {
                                   await _rideService.cancelRide(targetRideId, reason: reason);
                                 }
+                                await ActiveRideManager.instance.clearActiveRide();
                               } catch (e) {
                                 debugPrint('Error cancelling ride: $e');
                               }

@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'active_ride_manager.dart';
 import 'api_config.dart';
 import 'locale_service.dart';
 
@@ -11,6 +13,10 @@ class AuthService {
   static const String _keyUserName = 'user_name';
   static const String _keyUserPhone = 'user_phone';
   static const String _keyUserRole = 'user_role';
+  static const String _keyUserPhoto = 'user_photo';
+
+  static final ValueNotifier<String?> profilePhotoNotifier =
+      ValueNotifier<String?>(null);
 
   /// Register customer with Name, Phone Number and Password
   Future<Map<String, dynamic>> register({
@@ -208,6 +214,16 @@ class AuthService {
     if (data['preferredLanguage'] != null) {
       await LocaleService.instance.setLocale(data['preferredLanguage']);
     }
+    if (data.containsKey('profilePhotoUrl')) {
+      final photo = data['profilePhotoUrl']?.toString().trim();
+      if (photo != null && photo.isNotEmpty && photo != 'null') {
+        await prefs.setString(_keyUserPhoto, photo);
+        profilePhotoNotifier.value = photo;
+      } else {
+        await prefs.remove(_keyUserPhoto);
+        profilePhotoNotifier.value = null;
+      }
+    }
   }
 
   /// Check whether user is logged in (Auto Login)
@@ -226,11 +242,16 @@ class AuthService {
   /// Get locally stored user data
   Future<Map<String, dynamic>> getCurrentUser() async {
     final prefs = await SharedPreferences.getInstance();
+    final photo = prefs.getString(_keyUserPhoto);
+    if (photo != null && photo.trim().isNotEmpty && photo != 'null') {
+      profilePhotoNotifier.value = photo;
+    }
     return {
       'id': prefs.getInt(_keyUserId),
       'name': prefs.getString(_keyUserName) ?? '',
       'phoneNumber': prefs.getString(_keyUserPhone) ?? '',
       'role': prefs.getString(_keyUserRole) ?? 'CUSTOMER',
+      'profilePhotoUrl': photo,
     };
   }
 
@@ -260,12 +281,87 @@ class AuthService {
         if (data['preferredLanguage'] != null) {
           await LocaleService.instance.setLocale(data['preferredLanguage']);
         }
+        if (data.containsKey('profilePhotoUrl')) {
+          final photo = data['profilePhotoUrl']?.toString().trim();
+          if (photo != null && photo.isNotEmpty && photo != 'null') {
+            await prefs.setString(_keyUserPhoto, photo);
+            profilePhotoNotifier.value = photo;
+          } else {
+            await prefs.remove(_keyUserPhoto);
+            profilePhotoNotifier.value = null;
+          }
+        }
         return {'success': true, 'data': data};
       } else {
         return {'success': false, 'message': 'Failed to load profile'};
       }
     } catch (e) {
       return {'success': false, 'message': 'Network error'};
+    }
+  }
+
+  /// Upload Customer Profile Photo to backend
+  Future<Map<String, dynamic>> uploadProfilePhoto(XFile imageFile) async {
+    try {
+      final token = await getToken();
+      if (token == null) {
+        return {'success': false, 'message': 'Not logged in'};
+      }
+
+      final bytes = await imageFile.readAsBytes();
+      if (bytes.isEmpty) {
+        return {'success': false, 'message': 'Selected image file is empty'};
+      }
+
+      final rawName = imageFile.name.trim();
+      final lower = rawName.toLowerCase();
+      final hasSupportedExt = lower.endsWith('.jpg') ||
+          lower.endsWith('.jpeg') ||
+          lower.endsWith('.png') ||
+          lower.endsWith('.webp');
+      final filename = hasSupportedExt ? rawName : 'profile_photo.jpg';
+
+      final url = Uri.parse('${ApiConfig.baseUrl}/customer/profile/photo');
+      final request = http.MultipartRequest('POST', url)
+        ..headers['Authorization'] = 'Bearer $token'
+        ..headers['Accept'] = 'application/json'
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            bytes,
+            filename: filename,
+          ),
+        );
+
+      final streamedResponse = await request.send().timeout(const Duration(seconds: 20));
+      final response = await http.Response.fromStream(streamedResponse);
+
+      Map<String, dynamic> data = {};
+      try {
+        data = jsonDecode(response.body);
+      } catch (_) {}
+
+      if (response.statusCode == 200) {
+        final prefs = await SharedPreferences.getInstance();
+        final photo = data['profilePhotoUrl']?.toString().trim();
+        if (photo != null && photo.isNotEmpty && photo != 'null') {
+          await prefs.setString(_keyUserPhoto, photo);
+          profilePhotoNotifier.value = photo;
+        }
+        return {
+          'success': true,
+          'data': data,
+          'profilePhotoUrl': photo,
+        };
+      } else {
+        return {
+          'success': false,
+          'message': data['message'] ?? 'Failed to upload profile photo (${response.statusCode})',
+        };
+      }
+    } catch (e) {
+      debugPrint('AuthService uploadProfilePhoto error: $e');
+      return {'success': false, 'message': 'Unable to upload profile photo. Please try again.'};
     }
   }
 
@@ -362,11 +458,14 @@ class AuthService {
 
   /// Logout and clear stored session
   Future<void> logout() async {
+    await ActiveRideManager.instance.clearActiveRide();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyToken);
     await prefs.remove(_keyUserId);
     await prefs.remove(_keyUserName);
     await prefs.remove(_keyUserPhone);
     await prefs.remove(_keyUserRole);
+    await prefs.remove(_keyUserPhoto);
+    profilePhotoNotifier.value = null;
   }
 }

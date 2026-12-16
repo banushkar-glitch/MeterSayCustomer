@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:metersay_app/l10n/app_localizations.dart';
 import 'package:metersay_app/services/auth_service.dart';
+import 'package:metersay_app/widgets/profile_avatar.dart';
 
 class PersonalInformationScreen extends StatefulWidget {
   const PersonalInformationScreen({super.key});
@@ -48,6 +49,8 @@ class _PersonalInformationScreenState
   // ==========================================
 
   bool isSaving = false;
+  bool _isUploadingPhoto = false;
+  String? _profilePhotoUrl;
 
   @override
   void initState() {
@@ -58,12 +61,15 @@ class _PersonalInformationScreenState
   Future<void> _loadProfile() async {
     final local = await AuthService().getCurrentUser();
     if (mounted) {
-      if (local['name'] != null && local['name'].toString().isNotEmpty) {
-        fullNameController.text = local['name'];
-      }
-      if (local['phoneNumber'] != null && local['phoneNumber'].toString().isNotEmpty) {
-        phoneController.text = local['phoneNumber'];
-      }
+      setState(() {
+        if (local['name'] != null && local['name'].toString().isNotEmpty) {
+          fullNameController.text = local['name'];
+        }
+        if (local['phoneNumber'] != null && local['phoneNumber'].toString().isNotEmpty) {
+          phoneController.text = local['phoneNumber'];
+        }
+        _profilePhotoUrl = local['profilePhotoUrl']?.toString();
+      });
     }
 
     final fresh = await AuthService().fetchProfile();
@@ -72,8 +78,22 @@ class _PersonalInformationScreenState
       setState(() {
         if (data['name'] != null) fullNameController.text = data['name'];
         if (data['phoneNumber'] != null) phoneController.text = data['phoneNumber'];
+        _profilePhotoUrl = data['profilePhotoUrl']?.toString();
       });
     }
+  }
+
+  Future<void> _pickAndUploadPhoto() async {
+    if (_isUploadingPhoto) return;
+    await ProfilePhotoPickerHelper.pickAndUpload(
+      context: context,
+      onUploadingChanged: (uploading) {
+        if (mounted) setState(() => _isUploadingPhoto = uploading);
+      },
+      onPhotoUploaded: (url) {
+        if (mounted) setState(() => _profilePhotoUrl = url);
+      },
+    );
   }
 
   @override
@@ -278,17 +298,7 @@ class _PersonalInformationScreenState
                                         // PROFILE PHOTO ICON WITH EDIT SYMBOL
 
                                         GestureDetector(
-                                          onTap: () {
-                                            // TODO: Open gallery / camera.
-                                            // TODO: Connect profile photo upload API.
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  context.tr('Profile photo upload will be available soon.'),
-                                                ),
-                                              ),
-                                            );
-                                          },
+                                          onTap: _pickAndUploadPhoto,
 
                                           child: SizedBox(
                                             width: profileSize,
@@ -298,14 +308,31 @@ class _PersonalInformationScreenState
                                               clipBehavior: Clip.none,
                                               children: [
 
-                                                // PROFILE ICON
+                                                // PROFILE PHOTO OR DEFAULT ICON
 
                                                 Center(
-                                                  child: Icon(
-                                                    Icons.person_outline,
-                                                    size: profileSize * 0.88,
-                                                    color: Colors.black,
-                                                  ),
+                                                  child: _isUploadingPhoto
+                                                      ? const CircularProgressIndicator(
+                                                          strokeWidth: 2.5,
+                                                          color: Color(0xFFFFD329),
+                                                        )
+                                                      : ValueListenableBuilder<String?>(
+                                                          valueListenable: AuthService.profilePhotoNotifier,
+                                                          builder: (context, notifiedUrl, _) {
+                                                            return ProfileAvatar(
+                                                              photoUrl: notifiedUrl ?? _profilePhotoUrl,
+                                                              width: profileSize,
+                                                              height: profileSize,
+                                                              placeholder: Center(
+                                                                child: Icon(
+                                                                  Icons.person_outline,
+                                                                  size: profileSize * 0.88,
+                                                                  color: Colors.black,
+                                                                ),
+                                                              ),
+                                                            );
+                                                          },
+                                                        ),
                                                 ),
 
                                                 // EDIT PENCIL ICON
@@ -314,10 +341,17 @@ class _PersonalInformationScreenState
                                                   right: 0,
                                                   bottom: 0,
 
-                                                  child: Icon(
-                                                    Icons.edit_outlined,
-                                                    size: editSize,
-                                                    color: Colors.black,
+                                                  child: Container(
+                                                    padding: const EdgeInsets.all(2),
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.white.withValues(alpha: 0.85),
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child: Icon(
+                                                      Icons.edit_outlined,
+                                                      size: editSize,
+                                                      color: Colors.black,
+                                                    ),
                                                   ),
                                                 ),
                                               ],
